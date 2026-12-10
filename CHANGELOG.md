@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+- Create a private screenshot output directory when missing; retain existing files.
+- Extend portable Noctalia capture and restoration to include corner radii, workspace pill sizes and screenshot output preferences.
+- Document the screenshot shortcuts and fresh-install profile acceptance checks.
+
+- Integrate optional personal profile restoration into the combined installer; record the selected profile.
+- Add GitHub CLI and portable Git defaults, with non-destructive standalone setup and private backups.
+
 - Add portable desktop profile capture, validated offline restoration and private rollback backups.
 - Include less and Starship in the base manifest; initialize Starship in Bash without replacing user settings.
 

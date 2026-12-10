@@ -26,7 +26,7 @@ class ApplyTests(unittest.TestCase):
         self.put(app.HYPR + 'local.lua', b'-- local monitor\n')
         self.put(app.HYPR + 'noctalia.lua', b'-- generated\n')
         self.put(app.NOCT + 'config.toml', b'[theme]\nmode = "light"\n[custom]\nvalue = "private"\n')
-        self.put(app.OVERRIDE, b'[theme]\nmode = "light"\n[lockscreen]\nenabled = false\n[extra]\nvalue = [{id = 1}]\n')
+        self.put(app.OVERRIDE, b'[theme]\nmode = "light"\n[lockscreen]\nenabled = false\n[shell.screenshot]\ndirectory = "/private/local"\n[widget.workspaces]\ncapsule_radius = 12.0\n[extra]\nvalue = [{id = 1}]\n')
         self.put('.bashrc', b'# original\n', 0o644)
         self.root = app.backup_root(self.home)
 
@@ -59,6 +59,24 @@ class ApplyTests(unittest.TestCase):
         self.assertEqual({n: self.read(n) for n in app.ALLOWED}, before)
         self.assertEqual(len(list(self.root.glob('backup-*'))), 2)
 
+    def test_screenshot_defaults_and_directory(self):
+        changes = app.build(self.home)
+        merged = tomllib.loads(changes[app.NOCT + 'config.toml'][0].decode())
+        self.assertEqual(merged['shell']['screenshot']['directory'], '~/Pictures/Screenshots')
+        self.assertIn('capsule_radius', merged['widget']['workspaces'])
+        path = app.screenshot_path(self.home)
+        self.assertFalse(path.exists())
+        app.ensure_screenshots(self.home)
+        (path / 'keep.png').write_bytes(b'test')
+        app.ensure_screenshots(self.home)
+        self.assertEqual((path / 'keep.png').read_bytes(), b'test')
+        self.assertEqual(path.stat().st_mode & 0o777, 0o700)
+
+    def test_screenshot_symlink_rejected(self):
+        (self.home / 'Pictures').symlink_to(self.home, target_is_directory=True)
+        with self.assertRaises(ValueError):
+            app.ensure_screenshots(self.home)
+
     def test_failure_recovers(self):
         changes = app.build(self.home)
         before = {n: self.read(n) for n in changes}
@@ -81,6 +99,33 @@ class ApplyTests(unittest.TestCase):
                 app.validate(self.home, changes)
         self.assertEqual(self.read(app.HYPR + 'hyprland.lua'), before)
         self.assertFalse(list(self.root.glob('backup-*')))
+
+    def test_first_login_without_generated_theme(self):
+        # A fresh combined installation has only installer integration, not
+        # Noctalia's generated palette, GUI overrides or personal Lua files.
+        home = self.home / 'fresh'
+        home.mkdir()
+        integration = (app.ROOT / 'config/noctalia/arch-desktop.toml').read_bytes()
+        app.atomic_file(home / (app.NOCT + 'arch-desktop.toml'), (integration, 0o600))
+        changes = app.build(home)
+        self.assertNotIn(app.OVERRIDE, changes)
+        self.assertNotIn(app.HYPR + 'noctalia.lua', changes)
+        def native(args, **kwargs):
+            if args[0] == 'noctalia':
+                root = Path(kwargs['env']['NOCTALIA_CONFIG_HOME'])
+                data = tomllib.loads((root / 'noctalia/config.toml').read_text())
+                self.assertTrue(data['lockscreen']['enabled'])
+                self.assertFalse(data['shell']['setup_wizard_enabled'])
+            elif args[0] == 'Hyprland':
+                root = Path(args[-1]).parent
+                self.assertFalse((root / 'noctalia.lua').exists())
+                self.assertTrue((root / 'arch-desktop/integration.lua').is_file())
+            return app.subprocess.CompletedProcess(args, 0, b'config ok', b'')
+        with patch.object(app.subprocess, 'run', side_effect=native):
+            app.validate(home, changes)
+        app.transact(home, app.backup_root(home), changes)
+        self.assertFalse((home / (app.HYPR + 'noctalia.lua')).exists())
+        self.assertTrue((home / (app.HYPR + 'hyprland.lua')).is_file())
 
     def test_native_validation_staging(self):
         changes = app.build(self.home)

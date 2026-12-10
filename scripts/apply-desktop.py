@@ -16,6 +16,7 @@ import tempfile
 import tomllib
 
 from desktop_prompt import atomic_file, prompt_entry, read_file, safe_path, verify_bash
+from desktop_preferences import ensure_screenshots, screenshot_path, with_defaults
 
 ROOT = Path(__file__).resolve().parents[1]
 PROFILE = ROOT / 'profiles/personal'
@@ -153,7 +154,7 @@ def build(home):
         raise ValueError('Existing Noctalia installer integration differs; review manually.')
     if 'include' in old_data or 'include' in state_data:
         raise ValueError('Custom Noctalia includes require manual review.')
-    managed = overlay(tomllib.loads(personal.decode()), tomllib.loads(integration.decode()))
+    managed = overlay(with_defaults(tomllib.loads(personal.decode())), tomllib.loads(integration.decode()))
     # Preserve unrelated machine-local settings, but explicitly apply profile
     # and integration values. GUI overrides for these keys must not win.
     merged = overlay(old_data, managed)
@@ -315,10 +316,13 @@ def main():
                         raise ValueError('Starship missing. Install with sudo pacman -Syu --needed starship first.')
                     changes = build(home)
                     validate(home, changes)
+                    ensure_screenshots(home)
                 transact(home, root, changes)
         else:
             changes = build(home)
             validate(home, changes)
+            if not screenshot_path(home).exists():
+                print("WOULD CREATE DIRECTORY: Pictures/Screenshots")
             changed = [name for name, entry in changes.items() if current(home, name) != entry]
             for name in changed:
                 print(f'WOULD UPDATE: {name}')

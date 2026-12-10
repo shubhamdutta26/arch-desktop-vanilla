@@ -36,6 +36,19 @@ if grep -Eq '^  (kitty|brave-debloater|hyprpolkitagent|tuigreet|sddm|gdm|lightdm
 fi
 [[ ! -e $XDG_STATE_HOME ]]
 pass 'plan is non-mutating and honors exclusions'
+grep -Fxq 'Desktop profile: vanilla' "$TMP/plan.out"
+bash install.sh --plan --profile personal > "$TMP/personal-plan.out"
+grep -Fxq 'Desktop profile: personal' "$TMP/personal-plan.out"
+grep -Fq 'Restore and validate the tracked desktop profile' "$TMP/personal-plan.out"
+if grep -Fq 'Restore and validate the tracked desktop profile' "$TMP/plan.out"; then fail 'vanilla plan deploys personal profile'; fi
+[[ ! -e $XDG_STATE_HOME ]]
+expect_failure bash install.sh --plan --profile unknown
+expect_failure bash install.sh --install --profile
+expect_failure bash install.sh --update --profile personal
+expect_failure bash install.sh --check --profile personal
+expect_failure bash install.sh --plan --profile personal --install
+pass 'optional profile CLI validates before mutation'
+
 expect_failure bash install.sh --unknown
 pass 'unknown argument rejected'
 expect_failure bash install.sh --plan --check
@@ -269,6 +282,29 @@ source "$ROOT/modules/workflow.sh"
 printf 'desktop\napps:defer-lazyvim\nintegration\nsecurity\n' > "$TMP/expected-stages"
 cmp -s "$TMP/stages" "$TMP/expected-stages"
 pass 'combined workflow order and deferred plugin bootstrap'
+(
+    python3() { printf 'python:%s\n' "${1##*/}"; }
+    bash() { printf 'bash:%s:%s\n' "${1##*/}" "$2"; }
+    LOG_FILE=''
+    workflow_user_setup vanilla
+) > "$TMP/vanilla-user-setup"
+printf '%s\n' 'python:desktop_preferences.py' 'python:desktop_prompt.py' 'bash:setup-git.sh:--apply' > "$TMP/expected-user-setup"
+cmp -s "$TMP/vanilla-user-setup" "$TMP/expected-user-setup"
+(
+    python3() { printf 'python:%s\n' "${1##*/}"; }
+    bash() { printf 'bash:%s:%s\n' "${1##*/}" "$2"; }
+    LOG_FILE=''
+    workflow_user_setup personal
+) > "$TMP/personal-user-setup"
+printf '%s\n' 'Applying personal desktop profile before first login.' 'bash:apply-desktop.sh:--apply' >> "$TMP/expected-user-setup"
+cmp -s "$TMP/personal-user-setup" "$TMP/expected-user-setup"
+pass 'combined user setup selects personal profile only when requested'
+# Exercise the same pipefail/errexit conditions as the full installer. Never run actual scripts.
+# shellcheck disable=SC2016
+expect_failure bash -c 'set -Eeuo pipefail; ROOT=$PWD; source modules/common.sh; source modules/workflow.sh; python3() { return 0; }; bash() { if [[ $1 == */apply-desktop.sh ]]; then return 19; fi; }; workflow_user_setup personal | cat; echo SHOULD_NOT_REACH'
+if grep -Fq SHOULD_NOT_REACH "$TMP/failure.out"; then fail 'profile failure did not stop combined install'; fi
+pass 'profile restoration failure aborts combined installation'
+
 # shellcheck source=modules/brave.sh
 source "$ROOT/modules/brave.sh"
 # Fixture timeout replaces network calls; no actual AUR query.
@@ -326,7 +362,7 @@ pass 'system backups: missing directory, reuse and unsafe paths'
 (
     sudo() { printf '%s\n' "$@"; }
     install_base_and_packages hyprland noctalia > "$TMP/base-transaction"
-    printf '%s\n' -n pacman -Syu --needed --noconfirm -- sudo git less starship curl ca-certificates xdg-utils xdg-user-dirs hyprland noctalia > "$TMP/base-expected"
+    printf '%s\n' -n pacman -Syu --needed --noconfirm -- sudo git github-cli less starship curl ca-certificates xdg-utils xdg-user-dirs hyprland noctalia > "$TMP/base-expected"
     cmp -s "$TMP/base-transaction" "$TMP/base-expected"
     install_base_and_packages neovim > "$TMP/apps-transaction"
     grep -Fxq xdg-utils "$TMP/apps-transaction"

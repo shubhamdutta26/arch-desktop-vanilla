@@ -29,8 +29,23 @@ workflow_steps() {
     integration_install
     security_install
 }
+workflow_user_setup() {
+    local profile=$1
+    case "$profile" in
+        vanilla) ;;
+        personal) ;;
+        *) die 'Invalid desktop profile.' ;;
+    esac
+    python3 "$ROOT/scripts/desktop_preferences.py"
+    python3 "$ROOT/scripts/desktop_prompt.py"
+    bash "$ROOT/scripts/setup-git.sh" --apply
+    if [[ $profile == personal ]]; then
+        printf '%s\n' 'Applying personal desktop profile before first login.'
+        bash "$ROOT/scripts/apply-desktop.sh" --apply
+    fi
+}
 workflow_install() (
-    local run keeper='' work='' lock lazy_commit
+    local run keeper='' work='' lock lazy_commit profile=$1
     workflow_guard
     lock="$(dirname "$LOG_FILE")/install.lock"
     # Persistent lock on failure: a partial package transaction is not safe to retry blindly.
@@ -42,6 +57,7 @@ workflow_install() (
     trap 'exit 143' TERM
     workflow_inventory "$run" before
     cp -- "$ROOT/VERSION" "$run/installer-version"
+    printf '%s\n' "$profile" > "$run/desktop-profile"
     cp -- "$ROOT/sources/"*.commit "$run/"
     log "Inventory and recovery record: $run"
     sudo -v
@@ -59,7 +75,7 @@ workflow_install() (
     lazyvim_install "$work/lazyvim"
     cp -- "$HOME/.config/nvim/lazy-lock.json" "$run/lazy-lock.json"
     verify_manifest_packages
-    python3 "$ROOT/scripts/desktop_prompt.py"
+    workflow_user_setup "$profile" 2>&1 | tee -a "$LOG_FILE"
     workflow_inventory "$run" after
     printf '%s\n' "$LOG_FILE" > "$run/log-path"
     touch "$run/complete"

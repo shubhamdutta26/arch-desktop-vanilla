@@ -1,7 +1,7 @@
 # Personal desktop profile
 
 Baseline: Hyprland 0.57.2 and Noctalia 5.7.0, from the audited desktop.
-This optional profile is not applied by the base installer.
+This optional profile is applied only with `--install --profile personal`.
 
 - `hyprland/hyprland.lua`: entry point; loads portable modules, existing
   installer integration, the generated theme, then optional local overrides.
@@ -60,7 +60,7 @@ References: [Hyprland Lua configuration](https://wiki.hypr.land/0.57.0/configuri
 
 ## Capture personal preferences
 
-The current base install still uses a monolithic Hyprland entry point. Before
+The vanilla base install uses a monolithic Hyprland entry point. Before
 the modular profile is deployed, capture Noctalia only:
 
 ```bash
@@ -83,8 +83,12 @@ Capture requires Python 3.11+ (standard library only) and Noctalia 5.7's
 includes explicit GUI settings and user TOML; missing fields retain the
 tracked profile value. This is intentionally a limited allowlist: the default
 bar's layout and widgets, builtin theme/mode and template selections,
-control center and existing clock/network/Bluetooth/tray options. It does
-not capture new widget configuration, custom palettes, wallpaper assets,
+control center, clock/network/Bluetooth/tray options, corner radii, workspace
+pill sizes, and screenshot output preferences. Screenshot output is always
+portable: `~/Pictures/Screenshots`; local absolute paths and external screenshot
+commands are not captured. New supported fields are seeded with defaults for
+older profiles and written to the tracked profile by capture. It does
+not capture arbitrary widget configuration, custom palettes, wallpaper assets,
 monitor-specific bars, plugins, credentials or runtime state. Security and
 idle settings remain as curated in the tracked profile. Custom theme sources
 are rejected rather than partially captured.
@@ -104,10 +108,39 @@ point for the tracked profile. Always review the diff for private values
 scanner. Do not capture from a machine whose desired settings are not yet
 reflected in Noctalia's export. No reboot is needed.
 
+## Screenshots and appearance
+
+Both combined installations create `~/Pictures/Screenshots` if missing. The
+personal profile uses Noctalia screenshot output defaults (PNG, clipboard,
+frozen region selection, no cursor). Change these preferences in the GUI and
+capture them; use PNG for lossless output. Existing screenshot files are never
+copied or deleted. On an existing desktop create the folder without restoring
+configuration:
+
+```bash
+python3 scripts/desktop_preferences.py
+```
+
+In `~/.config/hypr/personal/keybindings.lua`, add the following only if not
+already assigned. Do not duplicate `Super + Shift + S`, which is the existing
+move-to-scratchpad shortcut.
+
+```lua
+hl.bind("Print", hl.dsp.exec_cmd("noctalia msg screenshot-region --annotate"))
+hl.bind("SHIFT + Print", hl.dsp.exec_cmd("noctalia msg screenshot-fullscreen"))
+hl.bind("CTRL + Print", hl.dsp.exec_cmd("noctalia msg screenshot-window --annotate"))
+```
+
+Reload Hyprland, test the shortcuts and capture the live profile before
+committing. Window capture depends on compositor protocol support. See
+[Noctalia screenshot settings](https://docs.noctalia.dev/noctalia/v5.7.0/desktop/screenshots/).
+
 ## Apply and roll back
 
-The base installer installs Starship and initializes it in Bash, but does not
-apply the optional desktop profile. On an existing Arch system without Starship,
+A combined fresh installation with `bash install.sh --install --profile personal`
+restores this profile after all base components and LazyVim, before first login.
+The default combined install still uses vanilla appearance. Both initialize
+Starship, Git defaults and the screenshot directory. On an existing Arch system without Starship,
 install it with a full upgrade (do not rerun the base installer):
 
 ```bash
@@ -157,7 +190,8 @@ bash scripts/apply-desktop.sh --rollback backup-REPLACE_WITH_ID
 
 Choose the ID printed by the original apply operation. Rollback saves another
 backup of the current files before restoring the selected snapshot; it does
-not uninstall Starship or undo other package changes. Generated theme files,
+not uninstall Starship or undo other package changes, or delete the screenshot
+directory or its contents. Generated theme files,
 wallpapers, greeter appearance and runtime state outside `settings.toml` are
 not rolled back. Re-login to regenerate the theme. Native acceptance testing
 on a disposable machine is required before using on a primary system.

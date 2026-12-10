@@ -6,7 +6,7 @@ trap 'rm -rf -- "$TMP"' EXIT
 repo=$TMP/repo
 mkdir -p "$repo/scripts" "$TMP/bin" "$TMP/live" "$TMP/state"
 cp -R "$ROOT/profiles" "$ROOT/config" "$repo/"
-cp "$ROOT/scripts/capture-desktop.sh" "$ROOT/scripts/capture-desktop.py" "$repo/scripts/"
+cp "$ROOT/scripts/capture-desktop.sh" "$ROOT/scripts/capture-desktop.py" "$ROOT/scripts/desktop_preferences.py" "$ROOT/scripts/desktop_prompt.py" "$repo/scripts/"
 export XDG_CONFIG_HOME="$TMP/live" XDG_STATE_HOME="$TMP/state"
 export PATH="$TMP/bin:$PATH" MOCK_EXPORT="$TMP/export.toml"
 profile=$repo/profiles/personal
@@ -14,6 +14,7 @@ profile=$repo/profiles/personal
 python3 - "$repo" <<'PYFIXTURE'
 import pathlib, runpy, sys, tomllib
 root = pathlib.Path(sys.argv[1])
+sys.path.insert(0, str(root / 'scripts'))
 module = runpy.run_path(str(root / 'scripts/capture-desktop.py'))
 p = root / 'profiles/personal/noctalia/config.toml'
 data = tomllib.loads(p.read_text())
@@ -37,6 +38,12 @@ cat > "$MOCK_EXPORT" <<'TOML'
 [bar.default]
 thickness = 42
 position = "bottom"
+capsule_radius = 3
+[widget.workspaces]
+active_pill_size = 1.5
+capsule_radius = "auto"
+[widget.active_window]
+capsule_radius = 3
 [theme]
 builtin = "Catppuccin"
 mode = "light"
@@ -44,6 +51,12 @@ mode = "light"
 enabled = false
 [shell]
 polkit_agent = false
+corner_radius_scale = 0.5
+[shell.screenshot]
+format = "webp"
+annotate = true
+directory = "/home/private/SECRET-DO-NOT-CAPTURE"
+pipe_command = "SECRET-DO-NOT-CAPTURE"
 [lockscreen_widgets.widget."login@eDP-1"]
 output = "eDP-1"
 [calendar]
@@ -67,6 +80,15 @@ p = tomllib.load(open(sys.argv[1], 'rb'))
 assert p['bar']['default']['thickness'] == 42
 assert p['bar']['default']['position'] == 'bottom'
 assert p['theme']['mode'] == 'light'
+assert p['bar']['default']['capsule_radius'] == 3.0
+assert p['widget']['workspaces']['active_pill_size'] == 1.5
+assert p['widget']['workspaces']['capsule_radius'] == 'auto'
+assert p['widget']['active_window']['capsule_radius'] == 3.0
+assert p['shell']['corner_radius_scale'] == 0.5
+assert p['shell']['screenshot']['format'] == 'webp'
+assert p['shell']['screenshot']['annotate']
+assert p['shell']['screenshot']['directory'] == '~/Pictures/Screenshots'
+assert 'pipe_command' not in p['shell']['screenshot']
 assert p['lockscreen']['enabled'] and p['shell']['polkit_agent']
 assert 'calendar' not in p
 assert 'widget' not in p['lockscreen_widgets']

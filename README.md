@@ -8,7 +8,7 @@ Status: **v0.6.1-dev**. Clean installation on physical hardware reported success
 Arch x86_64, standard Linux kernel, Bash, Hyprland, Noctalia (including native
 bar, launcher, notifications, locking, logout, wallpaper and clipboard), greetd
 with Noctalia Greeter, Strata, Brave Stable with managed policies, Alacritty,
-Neovim/LazyVim, Starship (Bash prompt), PipeWire/WirePlumber, NetworkManager, BlueZ, Polkit with Noctalia's
+Neovim/LazyVim, Git and GitHub CLI, Starship (Bash prompt), PipeWire/WirePlumber, NetworkManager, BlueZ, Polkit with Noctalia's
 native agent, Hyprland/GTK portals, grim/slurp, wl-clipboard, power-profiles-daemon.
 No alternate greeter, locker, authentication agent, shell, bar or app launcher.
 No Kitty, brave-debloater or Brave Origin in the base install. An optional
@@ -27,6 +27,12 @@ bash install.sh --check
 bash install.sh --install
 ```
 
+For the same installation with the tracked personal desktop, replace the last
+command with `bash install.sh --install --profile personal` (preview it with
+`bash install.sh --plan --profile personal`). Both combined modes configure
+Starship and portable Git defaults. Git identity and login are configured by
+the user, never stored in the installer.
+
 When installation completes successfully:
 
 ```bash
@@ -42,7 +48,9 @@ See [installation, updates and recovery](docs/INSTALLATION.md) for details.
 | --- | --- |
 | `bash install.sh` or `bash install.sh --check` | Check local prerequisites; no installation. |
 | `bash install.sh --plan` | Validate manifests and show planned components. |
-| `bash install.sh --install` | Install the complete desktop and applications. |
+| `bash install.sh --install` | Install the complete desktop and applications with vanilla appearance. |
+| `bash install.sh --install --profile personal` | Install everything and restore the personal profile before first login. |
+| `bash install.sh --plan --profile personal` | Preview the personalized installation without changes. |
 | `bash install.sh --update` | Upgrade official packages and the current reviewed Brave recipe on a completed installation. |
 | `bash install.sh --help` | Show all options. |
 | `bash install.sh --version` | Print the installer version. |
@@ -87,8 +95,29 @@ and verification are still pending.
 ## Personal desktop profile
 
 See [profile capture, restoration and rollback](profiles/personal/README.md). The base
-installer does not apply this profile. Preview with `bash scripts/apply-desktop.sh`;
+installer applies this profile only when requested with `--install --profile personal`. On an existing desktop, preview with `bash scripts/apply-desktop.sh`;
 apply from a local TTY after logging out with `bash scripts/apply-desktop.sh --apply`.
+Both combined installations create `~/Pictures/Screenshots`; the personal profile
+also manages supported Noctalia screenshot output and widget rounding preferences.
+Capture your customized live desktop before testing a fresh personal installation.
+
+## Git configuration
+
+Both combined installations include `github-cli` and portable defaults from
+[`config/git/config`](config/git/config), installed in
+`~/.config/git/arch-desktop.conf` and included before your own settings in
+`~/.config/git/config`. Existing explicit values take precedence. To configure
+Git on an already installed system without reinstalling the desktop:
+
+```bash
+bash scripts/setup-git.sh          # preview
+bash scripts/setup-git.sh --apply  # back up and configure
+```
+
+Set your own identity with `git config --global user.name "YOUR NAME"` and
+`git config --global user.email "YOUR EMAIL"`; use `gh auth login` and
+`gh auth setup-git` when needed. Never commit credentials or identity to the
+shared defaults. See [Git configuration and recovery](docs/GIT.md).
 
 ## Testing
 

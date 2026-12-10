@@ -12,6 +12,8 @@ import sys
 import tempfile
 import tomllib
 
+from desktop_preferences import EXTRA, with_defaults
+
 ROOT = Path(__file__).resolve().parents[1]
 PROFILE = ROOT / 'profiles/personal'
 # Explicit leaf allowlist: never export whole sections that may include commands,
@@ -25,7 +27,13 @@ PORTABLE = {
     'widget.clock': 'format tooltip_format',
     'widget.network': 'peek',
     'widget.tray': 'drawer hidden',
+    'shell': 'corner_radius_scale',
 }
+# Extend the explicit allowlist without discarding existing fields.
+for section, defaults in EXTRA.items():
+    PORTABLE[section] = ' '.join(dict.fromkeys(
+        PORTABLE.get(section, '').split() + list(defaults)))
+
 MODULES = ('appearance', 'animations', 'environment', 'input', 'keybindings', 'layout', 'rules')
 
 
@@ -90,7 +98,7 @@ def dump(data):
 
 def capture_noctalia(destination, temporary):
     original = regular(destination).read_bytes()
-    data = tomllib.loads(original.decode())
+    data = with_defaults(tomllib.loads(original.decode()))
     # Noctalia's native exporter merges user configuration and GUI overrides.
     # Keep its raw export in memory only; never print or save it.
     result = subprocess.run(['noctalia', 'config', 'export', '--credentials', 'omit'],
@@ -107,7 +115,18 @@ def capture_noctalia(destination, temporary):
             if key not in source:
                 continue  # Preserve existing profile values for implicit settings.
             value = source[key]
-            old = target[key]
+            old = target.get(key)
+            if key not in target:
+                skipped += 1
+                continue
+            # Per-widget radius may explicitly inherit from the bar.
+            if key == "capsule_radius" and section.startswith("widget."):
+                if value == "auto" or (type(value) in (int, float) and math.isfinite(value) and 0 <= value <= 80):
+                    target[key] = value if value == "auto" else float(value)
+                    found += 1
+                else:
+                    skipped += 1
+                continue
             # An unexpected structured value may contain commands or paths.
             if (type(value) is not type(old) and not (type(old) is float and type(value) is int)) or (isinstance(value, list) and
                                                not all(isinstance(x, str) for x in value)):

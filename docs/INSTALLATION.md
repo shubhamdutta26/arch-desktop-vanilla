@@ -16,7 +16,13 @@ bash install.sh --install
 sudo reboot
 ```
 
-`--install` runs desktop, apps, integration, security, and finally LazyVim.
+`--install` runs desktop, apps, integration, security, LazyVim and user setup
+(Starship and Git defaults). To install the tracked personal appearance as well,
+use `--install --profile personal` **instead** of `--install`. The profile
+is validated and restored after the base components, before the completion
+marker and first login. Preview with `--plan --profile personal`. No other
+action accepts `--profile`. Never run the combined installer again on an
+existing desktop; use the standalone profile and Git setup scripts instead.
 The normal sudo timestamp is reused and refreshed during privileged stages;
 no sudoers changes. Under Arch's normal sudo timestamp policy initial sudo
 authentication should suffice, but a local custom policy can require another
@@ -45,7 +51,7 @@ Verify sandbox behavior on the VM.
 
 Private state under `~/.local/state/arch-desktop/` records the package inventory
 before and after installation, the installer version and reviewed pins, the
-resulting LazyVim lockfile and the log location. A persistent `install.lock`
+resulting LazyVim lockfile, selected desktop profile and the log location. A persistent `install.lock`
 prevents repeated/concurrent combined installs and points at the installation
 record. A `complete` file is written only after every stage succeeds. It is not
 an automatic rollback mechanism or a backup of your files. If anything fails,
