@@ -298,7 +298,7 @@ pass 'acceptance helper argument validation'
             '-n test -L /var/backups') test -L "$fixture_parent" ;;
             '-n test ! -e /var/backups') test ! -e "$fixture_parent" ;;
             '-n test -d /var/backups') test -d "$fixture_parent" ;;
-            '-n mkdir -p -m 0755 -- /var/backups') mkdir -p -m 755 "$fixture_parent" ;;
+            '-n mkdir -p -m 0755 -- /var/backups') mkdir -p "$fixture_parent" && chmod 755 "$fixture_parent" ;;
             '-n stat -c %u %a -- /var/backups') printf '%s %s\n' "$fixture_owner" "$fixture_mode" ;;
             '-n mktemp -d -- /var/backups/arch-desktop-greetd.XXXXXXXX') mktemp -d "$fixture_parent/arch-desktop-greetd.XXXXXXXX" ;;
             '-n mktemp -d -- /var/backups/arch-desktop-firewall.XXXXXXXX') mktemp -d "$fixture_parent/arch-desktop-firewall.XXXXXXXX" ;;
