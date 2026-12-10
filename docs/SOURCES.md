@@ -18,3 +18,8 @@ Phase 2 references: https://docs.noctalia.dev/noctalia/v5.7.0/compositor-setting
 - https://docs.noctalia.dev/noctalia/v5.7.0/configuration/
 - https://docs.noctalia.dev/greeter/installation/
 - https://github.com/hyprwm/Hyprland/blob/v0.57.2/example/hyprland.lua
+
+Phase 3: https://github.com/lgse/strata/blob/main/data/update-keys.json
+- https://support.brave.app/hc/en-us/articles/360039248271-Group-Policy
+- https://github.com/archlinux/aur/blob/brave-bin/PKGBUILD
+- https://www.lazyvim.org/installation

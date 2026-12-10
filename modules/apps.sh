@@ -1,0 +1,80 @@
+#!/usr/bin/env bash
+phase3_plan() {
+    printf '\nPhase 3: Strata signed stable archive; reviewed Brave AUR and LazyVim starter; MIME and keybindings.\n'
+    local name value
+    for name in brave-bin lazyvim-starter; do
+        if value=$(read_reviewed_commit "$ROOT/sources/$name.commit"); then
+            printf '  %s: %s\n' "$name" "$value"
+        else
+            printf '  %s: REVIEW PIN REQUIRED\n' "$name"
+        fi
+    done
+}
+install_new() {
+    local source=$1 target=$2 mode=$3
+    if [[ -e $target || -L $target ]]; then
+        if [[ ! -f $target || -L $target ]] || ! cmp -s "$source" "$target"; then
+            die "Existing unmanaged file: $target"
+        fi
+    else
+        install -D -m "$mode" -- "$source" "$target"
+    fi
+}
+phase3_guard() {
+    local path config=$HOME/.config share=$HOME/.local/share service
+    [[ $HOME =~ ^/[a-zA-Z0-9_./-]+$ ]] || die 'Unsupported HOME path.'
+    [[ ${XDG_CONFIG_HOME:-$config} == "$config" && ${XDG_DATA_HOME:-$share} == "$share" && ${XDG_STATE_HOME:-$HOME/.local/state} == "$HOME/.local/state" && ${XDG_CACHE_HOME:-$HOME/.cache} == "$HOME/.cache" && -z ${NVIM_APPNAME:-} ]] || die 'Phase 3 requires standard XDG and Neovim paths.'
+    for path in "$config/nvim" "$share/nvim" "$HOME/.local/state/nvim" "$HOME/.cache/nvim" "$config/Strata" "$config/strata" "$config/BraveSoftware" "$HOME/.local/bin/strata" "$share/applications/io.github.lgse.Strata.desktop" "$share/dbus-1/services/io.github.lgse.Strata.FileManager1.service"; do
+        [[ ! -e $path && ! -L $path ]] || die "Existing application data: $path. Use a fresh VM or restore its snapshot."
+    done
+    for path in "$config" "$HOME/.local" "$share" "$HOME/.local/bin" "$share/applications" "$share/dbus-1" "$share/dbus-1/services" "$share/icons" "$share/icons/hicolor" "$share/icons/hicolor/scalable" "$share/icons/hicolor/scalable/apps"; do
+        [[ ! -L $path ]] || die "Symlinked destination: $path"
+    done
+    for service in "$share"/dbus-1/services/*.service; do
+        [[ -f $service ]] || continue
+        if grep -Fxq 'Name=org.freedesktop.FileManager1' "$service"; then die 'Existing FileManager1 provider.'; fi
+    done
+    for path in brave-bin brave brave-origin-bin brave-debloater; do
+        if pacman -Q "$path" >/dev/null 2>&1; then die "Existing browser package: $path"; fi
+    done
+    [[ ! -e /etc/brave/policies/managed/arch-desktop.json && ! -L /etc/brave/policies/managed/arch-desktop.json ]] || die 'Existing managed Brave policy.'
+}
+phase3_install() (
+    local brave_commit lazy_commit work keeper='' hypr=$HOME/.config/hypr/hyprland.lua
+    local -a packages
+    [[ -t 0 && -z ${WAYLAND_DISPLAY:-} && -z ${DISPLAY:-} && ${XDG_SESSION_TYPE:-tty} == tty ]] || die 'Use a fresh Arch VM from a local text console.'
+    brave_commit=$(read_reviewed_commit "$ROOT/sources/brave-bin.commit") || die 'Reviewed Brave AUR pin required; see docs/PHASE3.md.'
+    lazy_commit=$(read_reviewed_commit "$ROOT/sources/lazyvim-starter.commit") || die 'Reviewed LazyVim starter pin required; see docs/PHASE3.md.'
+    phase3_guard
+    work=$(mktemp -d)
+    trap 'if [[ -n $keeper ]]; then kill "$keeper" 2>/dev/null || true; wait "$keeper" 2>/dev/null || true; fi; rm -rf -- "$work"' EXIT
+    trap 'exit 130' INT
+    trap 'exit 143' TERM
+    if [[ ! -f $hypr || -L $hypr ]]; then die 'Install Phase 2 first, before reboot.'; fi
+    render_hyprland /usr/share/hypr/hyprland.lua "$ROOT/config/hypr/integration.lua" "$work/hyprland.lua" || die 'Upstream template changed.'
+    cmp -s "$hypr" "$work/hyprland.lua" || die 'Phase 2 Hyprland config differs; refusing to modify.'
+    brave_prepare "$work/brave" "$brave_commit"
+    lazyvim_prepare "$work/lazyvim" "$lazy_commit"
+    sudo -v
+    (while sleep 30; do sudo -n -v || exit; done) &
+    keeper=$!
+    mapfile -t packages < <(grep -vE '^(#|$)' "$ROOT/packages/apps.txt")
+    sudo -n pacman -Syu --needed --noconfirm -- neovim wl-clipboard udisks2 "${packages[@]}" 2>&1 | tee -a "$LOG_FILE"
+    strata_prepare "$work/strata"
+    brave_install "$work/brave" 2>&1 | tee -a "$LOG_FILE"
+    # End timestamp maintenance before running upstream user applications.
+    kill "$keeper" 2>/dev/null || true
+    wait "$keeper" 2>/dev/null || true
+    keeper=''
+    sudo -k
+    strata_install "$work/strata/files"
+    lazyvim_install "$work/lazyvim"
+    xdg-mime default io.github.lgse.Strata.desktop inode/directory
+    # xdg-settings can invoke desktop-specific helpers; direct MIME registration works from TTY.
+    xdg-mime default brave-browser.desktop x-scheme-handler/http x-scheme-handler/https text/html
+    [[ $(xdg-mime query default inode/directory) == io.github.lgse.Strata.desktop ]] || die 'Strata MIME registration failed.'
+    [[ $(xdg-mime query default x-scheme-handler/https) == brave-browser.desktop ]] || die 'Brave MIME registration failed.'
+    cat "$ROOT/config/hypr/applications.lua" >> "$work/hyprland.lua"
+    install -m 600 "$work/hyprland.lua" "$hypr"
+    log 'Phase 3 installed. Reboot and follow docs/PHASE3.md for runtime acceptance.'
+)

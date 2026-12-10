@@ -14,14 +14,26 @@ source "$ROOT/modules/hyprland.sh"
 # shellcheck source=modules/desktop.sh
 source "$ROOT/modules/desktop.sh"
 
+# shellcheck source=modules/sources.sh
+source "$ROOT/modules/sources.sh"
+# shellcheck source=modules/strata.sh
+source "$ROOT/modules/strata.sh"
+# shellcheck source=modules/brave.sh
+source "$ROOT/modules/brave.sh"
+# shellcheck source=modules/lazyvim.sh
+source "$ROOT/modules/lazyvim.sh"
+# shellcheck source=modules/apps.sh
+source "$ROOT/modules/apps.sh"
+
 usage() {
     cat <<'HELP'
-Arch Desktop — Phase 2 (0.2.0-dev)
-Usage: bash install.sh [--check | --plan | --install-desktop | --help | --version]
+Arch Desktop — Phase 3 (0.3.0-dev)
+Usage: bash install.sh [--check | --plan | --install-desktop | --install-apps | --help | --version]
   --check    Validate manifests and local Arch prerequisites (default).
              Writes only a private user-state log; no sudo or network calls.
   --plan     Display planned components and validate manifests; no log.
   --install-desktop  Install Phase 2 only, on a fresh Arch VM from a TTY.
+  --install-apps     Install Phase 3 after Phase 2, before reboot (review pins required).
   --help     Show this help.
   --version  Show development version.
 Full installation is intentionally unavailable until later phases.
@@ -33,14 +45,14 @@ main() {
     case "${1:---check}" in
         --help|-h) usage ;;
         --version) cat "$ROOT/VERSION" ;;
-        --plan) validate_manifests "$ROOT/packages"; show_plan "$ROOT/packages"; phase2_plan ;;
+        --plan) validate_manifests "$ROOT/packages"; show_plan "$ROOT/packages"; phase2_plan; phase3_plan ;;
         --check)
             (( EUID != 0 )) || die 'Run as your normal user, not root or sudo.'
             init_log
-            log 'Phase 2: checking local prerequisites only.'
+            log 'Phase 3: checking local prerequisites only.'
             validate_manifests "$ROOT/packages"
             preflight
-            log 'PASS: Phase 2 checks complete. No packages, configuration, or services changed.'
+            log 'PASS: Phase 3 checks complete. No packages, configuration, or services changed.'
             log "Log: $LOG_FILE"
             ;;
         --install-desktop)
@@ -50,6 +62,14 @@ main() {
             preflight
             log "Log: $LOG_FILE"
             phase2_install
+            ;;
+        --install-apps)
+            (( EUID != 0 )) || die 'Run as your normal user, not root or sudo.'
+            init_log
+            validate_manifests "$ROOT/packages"
+            preflight
+            log "Log: $LOG_FILE"
+            phase3_install
             ;;
         --install) die 'Full installation is not implemented yet; use --install-desktop in a fresh VM.' ;;
         *) die 'Unknown argument. Use --help.' ;;

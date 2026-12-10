@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # The manifests are declarative; never eval or source their contents.
-MANIFEST_NAMES=(base desktop aur security)
+MANIFEST_NAMES=(base desktop apps aur security)
 validate_manifests() {
     local directory=$1 name file line number count=0
     local -A seen=()
@@ -18,7 +18,7 @@ validate_manifests() {
         done < "$file"
     done
     (( count > 0 )) || die 'Package manifests are empty.'
-    log "PASS: $count unique planned package names across four manifests (syntax only)."
+    log "PASS: $count unique planned package names across five manifests (syntax only)."
 }
 show_plan() {
     local directory=$1 name line
@@ -29,7 +29,7 @@ show_plan() {
             printf '  %s\n' "$line"
         done < "$directory/$name.txt"
     done
-    printf '\n[upstream components — not executed]\n  Strata (lgse/strata)\n  LazyVim (LazyVim/starter)\n'
+    printf '\n[upstream components — Phase 3]\n  Strata (lgse/strata)\n  LazyVim (LazyVim/starter)\n'
     printf '\n[Noctalia integrations — Phase 2]\n  Greeter, native Polkit agent, bar, notifications, launcher, lock, logout, wallpaper, clipboard\n'
     printf '\nPlan only. No packages or services were changed.\n'
 }

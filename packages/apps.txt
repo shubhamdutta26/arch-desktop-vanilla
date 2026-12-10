@@ -1,0 +1,26 @@
+# Official dependencies for the selected applications, not extra desktop apps.
+base-devel
+bubblewrap
+cairo
+ffmpeg
+ffmpegthumbnailer
+fontconfig
+gdk-pixbuf2
+glib2
+gvfs
+libpulse
+libxkbcommon
+pango
+poppler-glib
+vulkan-icd-loader
+wayland
+desktop-file-utils
+openssl
+python
+ripgrep
+fd
+fzf
+lazygit
+tree-sitter-cli
+# LazyVim clipboard integration uses wl-clipboard from desktop.txt.
+# Neovim, udisks2 and xdg-utils are already listed in other manifests.
