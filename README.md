@@ -1,7 +1,7 @@
 # Arch Desktop
 
 Minimal, vanilla, modular, security-focused Arch Linux + Hyprland + Noctalia.
-Development status: **Phase 4**. This is not a complete desktop installer yet.
+Development status: **Phase 5**. This is not a complete desktop installer yet.
 
 ## Target
 
@@ -14,7 +14,7 @@ No alternate greeter, locker, authentication agent, shell, bar or app launcher.
 No Kitty, brave-debloater, Brave Origin, custom themes or personal configuration.
 Essential dependencies may be pulled in by the selected packages.
 
-## Phase 4 usage
+## Phase 5 usage
 
 From this repository as an ordinary user:
 
@@ -43,10 +43,13 @@ restore a snapshot before retrying a failed application installation.
 After Phase 3 and before reboot, use `bash install.sh --install-integration`
 to install hardware-selected graphics packages and enable desktop services.
 See [Phase 4 hardware and service acceptance](docs/PHASE4.md).
+Before reboot, `bash install.sh --install-security` configures nftables and
+conservative sysctl settings. See [Phase 5 security acceptance](docs/PHASE5.md).
+All mutating commands now check effective official repository signature policy.
 If Git/curl/sudo are missing, provision them during base installation or install
 missing prerequisites using a normal full upgrade (`pacman -Syu --needed`).
 Sudo authorization, actual internet access, storage capacity, package versions,
-GPU support and signature policy are not validated yet.
+GPU support and signature policy are not validated by the read-only `--check`.
 
 ## Design
 

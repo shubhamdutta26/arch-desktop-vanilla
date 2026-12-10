@@ -29,3 +29,8 @@ Phase 4: https://wiki.archlinux.org/title/Graphics_processing_unit
 - https://wiki.archlinux.org/title/PipeWire
 - https://wiki.archlinux.org/title/NetworkManager
 - https://wiki.hypr.land/hypr-ecosystem/user/xdg-desktop-portal-hyprland/
+
+Phase 5: https://wiki.archlinux.org/title/Nftables
+- https://wiki.archlinux.org/title/Security
+- https://man.archlinux.org/man/pacman.conf.5.en
+- https://wiki.archlinux.org/title/Pacman/Package_signing

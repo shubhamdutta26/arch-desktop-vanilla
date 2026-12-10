@@ -1,2 +1,2 @@
-# Firewall configuration will be implemented and tested in Phase 5.
+# Firewall package configured in Phase 5.
 nftables

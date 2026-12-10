@@ -1,0 +1,88 @@
+# Phase 5 — security and privacy
+
+Clean x86_64 Arch VM only, from a local TTY after phases 2–4 and before reboot.
+Take a VM snapshot before running any mutating command. Do not run this on an
+existing desktop, remote SSH session, router, container host or VPN gateway.
+
+## Scope
+
+- Require trusted repository package signatures using effective `pacman-conf`
+  settings, including repository overrides; allow only core, extra, multilib.
+  Arch's optional database signatures are retained. Local AUR package signature
+  policy is not altered: the reviewed recipe and source hashes are separate checks.
+- Install nftables; accept loopback, established/related traffic, ICMP/ICMPv6,
+  DHCP client replies and outbound traffic. Drop unsolicited inbound and forwarded
+  traffic. IPv6 stays enabled. No inbound SSH, SMB server, LAN discovery or
+  casting allowances by default. VPNs, container networks and peer discovery need
+  separate tested policies. Do not use this as a router firewall.
+- Replace only the installer table in the provided ruleset; no global flush in
+  the supplied config. The distribution service's stop/restart behavior is not
+  changed. Reject existing live rules and known competing enabled/active services.
+- Preserve packaged firewall config in a root-owned backup if replaced. Refuse
+  modified or symlinked config, except exact installer-managed contents.
+- Set dmesg and kernel pointer restrictions and protected hard/symbolic links.
+  Do not restrict unprivileged user namespaces or change browser sandbox settings.
+- Record enabled system services in the private installation log; never stop
+  unrelated services or alter sudoers. Audit and remove unneeded services manually.
+
+## Before reboot
+
+```bash
+bash tests/run.sh
+bash install.sh --plan
+bash install.sh --check
+bash install.sh --install-security
+sudo nft -c -f /etc/nftables.conf
+systemctl is-enabled nftables.service
+```
+
+The install action uses a full package upgrade and enables nftables for next
+boot. It does not apply live firewall or sysctl changes. Existing package defaults
+are replaced only if `pacman -Qii` reports the firewall config unmodified.
+
+## After reboot
+
+```bash
+systemctl status nftables.service --no-pager
+sudo nft list table inet arch_desktop
+sysctl kernel.dmesg_restrict kernel.kptr_restrict fs.protected_hardlinks fs.protected_symlinks
+pacman-conf SigLevel
+pacman-conf --repo core SigLevel
+pacman-conf --repo extra SigLevel
+sudo -l
+sudo ss -lntup
+```
+
+Review `sudo -l` for NOPASSWD or other unexpected privileges (the installer
+neither enforces nor rewrites the administrator's privilege policy). From a
+second test VM verify that a temporary listener is unreachable over both IPv4
+and IPv6; remove the listener afterward. Verify DHCP renewals, DNS, HTTPS,
+Noctalia Wi-Fi/Bluetooth, graphical Polkit prompts, login/lock/logout, Brave
+`brave://policy` and normal browser sandboxing. Check service logs for failures.
+Test a VM snapshot restore. Verify nftables syntax on native Arch; static tests
+are not a substitute for these checks.
+
+## Recovery (local console)
+
+If connectivity fails, prefer restoring the VM snapshot. Alternatively on the
+clean dedicated VM use a local console to disable the new firewall:
+
+```bash
+sudo systemctl disable --now nftables.service
+sudo rm -f /etc/sysctl.d/90-arch-desktop.conf
+```
+
+Stopping the stock nftables service may flush the entire live ruleset; do not
+run that command on a system with other firewall owners. Restore the exact
+`nftables.conf` from the backup path printed by the installer if present, and
+reboot. Re-enable protection only after the rules have been corrected. Removing
+sysctl config does not immediately restore previous live values; reboot.
+
+## Deferred
+
+LUKS2, Secure Boot, firmware trust and base installation are outside this
+installer. Signed release bootstrap, exact package snapshots, LazyVim plugin
+locks, isolated AUR builds, independent upstream binary authentication and a
+security update strategy remain Phase 6/release requirements. Current pinned
+Brave version is not an ongoing security update mechanism. No claim of a fully
+hardened or audited system is made by this baseline.

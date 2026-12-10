@@ -15,3 +15,6 @@ Do not mark a phase complete until its acceptance tests pass.
 Phase 3 application modules are implemented; source review pins are recorded; native installation and runtime acceptance remain pending.
 
 Phase 4 hardware and service modules implemented; native hardware and VM acceptance pending.
+
+Phase 5 security baseline implemented; native firewall and privilege audit acceptance pending.
+Phase 6 must address release trust, dependency locks, AUR build isolation, security updates and recovery.

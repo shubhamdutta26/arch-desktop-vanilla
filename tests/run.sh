@@ -21,9 +21,9 @@ else
     printf 'SKIP: ShellCheck not installed\n'
 fi
 help_output=$(bash install.sh --help)
-grep -q 'Phase 4' <<< "$help_output"
+grep -q 'Phase 5' <<< "$help_output"
 pass 'help'
-[[ $(bash install.sh --version) == 0.4.0-dev ]]
+[[ $(bash install.sh --version) == 0.5.0-dev ]]
 pass 'version'
 bash install.sh --plan > "$TMP/plan.out"
 grep -q 'noctalia-greeter' "$TMP/plan.out"
@@ -184,7 +184,8 @@ source "$ROOT/modules/services.sh"
 # Use mock service manager; never modify actual system or user units.
 (
     sudo() { printf '%s\n' "$*" >> "$TMP/service-calls"; }
-    # Successful verification in this fixture, with command capture.
+    # Successful verification in this fixture; sudo is also mocked above.
+    # shellcheck disable=SC2032
     systemctl() { printf '%s\n' "$*" >> "$TMP/service-calls"; return 0; }
     phase4_enable_services
 )
@@ -204,4 +205,50 @@ pass 'conflicting network manager rejected'
 grep -Fq 'dbus-update-activation-environment --systemd WAYLAND_DISPLAY XDG_CURRENT_DESKTOP' config/hypr/services.lua
 if grep -Fq -- '--all' config/hypr/services.lua; then fail 'unrestricted session environment import'; fi
 pass 'portal environment integration'
+# shellcheck source=modules/security.sh
+source "$ROOT/modules/security.sh"
+security_signature_ok $'PackageRequired\nPackageTrustedOnly\nDatabaseOptional'
+expect_failure security_signature_ok 'PackageOptional PackageTrustedOnly'
+expect_failure security_signature_ok 'PackageRequired PackageTrustAll'
+expect_failure security_signature_ok 'PackageNever'
+pass 'trusted package signature policy fixtures'
+(
+    pacman-conf() {
+        case "$*" in
+            SigLevel) printf '%s\n' PackageRequired PackageTrustedOnly DatabaseOptional ;;
+            --repo-list) printf '%s\n' core extra ;;
+            '--repo core SigLevel'|'--repo extra SigLevel') printf '%s\n' PackageRequired PackageTrustedOnly ;;
+            *) return 1 ;;
+        esac
+    }
+    security_package_policy
+    pacman-conf() {
+        case "$*" in
+            SigLevel) printf '%s\n' PackageRequired PackageTrustedOnly ;;
+            --repo-list) printf '%s\n' core extra ;;
+            '--repo core SigLevel') printf '%s\n' PackageRequired PackageTrustedOnly ;;
+            '--repo extra SigLevel') printf '%s\n' PackageOptional PackageTrustedOnly ;;
+            *) return 1 ;;
+        esac
+    }
+    if (security_package_policy) >"$TMP/failure.out" 2>&1; then fail 'weak repository override accepted'; fi
+)
+grep -q 'Weak package signature policy: extra' "$TMP/failure.out"
+pass 'effective repository signature override rejected'
+security_guard_config "$TMP/nonexistent-security" config/security/90-arch-desktop.conf
+cp config/security/90-arch-desktop.conf "$TMP/security"
+security_guard_config "$TMP/security" config/security/90-arch-desktop.conf
+printf 'local settings\n' > "$TMP/security"
+if (security_guard_config "$TMP/security" config/security/90-arch-desktop.conf) >"$TMP/failure.out" 2>&1; then fail 'unmanaged security config accepted'; fi
+ln -s "$TMP/security" "$TMP/security-link"
+if (security_guard_config "$TMP/security-link" config/security/90-arch-desktop.conf) >"$TMP/failure.out" 2>&1; then fail 'symlink accepted'; fi
+pass 'security configuration protection'
+grep -Fq 'hook input priority filter; policy drop;' config/security/nftables.conf
+grep -Fq 'hook forward priority filter; policy drop;' config/security/nftables.conf
+grep -Fq 'hook output priority filter; policy accept;' config/security/nftables.conf
+grep -Fq 'meta l4proto ipv6-icmp accept' config/security/nftables.conf
+if grep -Eq '^[[:space:]]*flush ruleset' config/security/nftables.conf; then fail 'global firewall flush'; fi
+pass 'firewall default policy and IPv6 fixtures (static)'
+expect_failure bash install.sh --install-security --plan
+pass 'security install cannot be combined with plan'
 printf '\n%d checks passed.\n' "$passed"

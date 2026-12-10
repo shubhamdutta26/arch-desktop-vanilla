@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.5.0-dev
+
+- Require trusted signatures for official repository packages in mutating actions.
+- Add dual-stack nftables firewall and conservative sysctl hardening, deferred to reboot.
+- Protect existing firewall and security configuration; log enabled services.
+- Fix ShellCheck false positive in mocked service test.
+
 ## 0.4.0-dev
 
 - Add PCI vendor graphics detection, Mesa/VA-API, Intel audio firmware and VM Vulkan fallback.
