@@ -18,3 +18,6 @@ Phase 4 hardware and service modules implemented; native hardware and VM accepta
 
 Phase 5 security baseline implemented; native firewall and privilege audit acceptance pending.
 Phase 6 combined workflow, inventory, restricted Brave build, updates and development signing implemented. Native installation, update and recovery tests, full dependency locks and release trust setup remain open.
+
+Phase 7 acceptance protocol and post-reboot smoke checks added. Native VM and
+physical hardware results are not yet recorded. Do not promote to stable.

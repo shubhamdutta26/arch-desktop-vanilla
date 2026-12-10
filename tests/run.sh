@@ -279,4 +279,8 @@ grep -Fq -- '--property=NoNewPrivileges=yes' modules/brave.sh
 grep -Fq -- '--property=ProtectHome=yes' modules/brave.sh
 if grep -Eq 'makepkg .*--syncdeps|makepkg .*--skip' modules/brave.sh; then fail 'unsafe makepkg flags'; fi
 pass 'Brave isolated build configuration (static)'
+acceptance_help=$(bash tests/acceptance.sh --help)
+grep -Fq 'Manual acceptance' <<< "$acceptance_help"
+expect_failure bash tests/acceptance.sh --invalid
+pass 'acceptance helper argument validation'
 printf '\n%d checks passed.\n' "$passed"

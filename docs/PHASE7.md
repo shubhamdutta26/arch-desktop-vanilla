@@ -1,0 +1,222 @@
+# Phase 7 — native installation and acceptance testing
+
+Test the exact v0.6.0-dev installer on a disposable Arch VM. This testing-only
+phase does not change installation logic or the installer version. Passing
+source tests is not equivalent to passing a native installation. Record the
+Git commit, date, hypervisor, GPU, kernel and result of each test. Keep personal
+logs local and redact identifying data before sharing. No result is assumed.
+
+## 1. Prepare a clean VM
+
+Suggested QEMU/KVM VM: 4 virtual CPUs, 8 GiB RAM, 50 GiB virtual disk, UEFI,
+NAT networking, and virtio graphics with 3D acceleration if available on your
+trusted host. Keep host personal directories, credentials and devices detached.
+3D acceleration increases guest access to the host graphics stack; do not use
+this VM for untrusted workloads. Use a fresh VM, not the current workstation.
+
+Boot an official, verified Arch installation ISO; consult
+https://wiki.archlinux.org/title/Installation_guide and
+https://wiki.archlinux.org/title/archinstall. On the guest, run `archinstall`.
+Select minimal/no desktop, standard `linux` kernel, a suitable bootloader,
+NetworkManager, and a normal sudo-enabled user. Install `linux-firmware`,
+`git`, `curl`, `sudo`, `networkmanager`, `shellcheck` as needed. Choose the VM's
+virtual disk only; the base installation erases selected partitions. Do not
+select a desktop profile, greeter, alternate network service, or audio setup.
+ShellCheck is a development testing dependency, not a desktop requirement.
+
+Reboot the guest, detach the ISO, and log in on its local text console.
+
+```bash
+systemctl is-active NetworkManager
+nmcli device status
+sudo -v
+pacman -Q linux git curl sudo networkmanager
+curl -fsSI https://archlinux.org/ >/dev/null
+```
+
+If NetworkManager is installed but inactive, enable it in the guest with
+`sudo systemctl enable --now NetworkManager` only after confirming there is no
+conflicting network service. Do not proceed until networking works. Do not run
+from SSH or another desktop. Take a powered-off VM snapshot **clean-arch**
+(after preparing the source as described below, if convenient).
+
+## 2. Transfer the committed source
+
+On the development workstation, from the reviewed repository checkout:
+
+```bash
+git status --short
+git rev-parse HEAD
+git archive --format=tar.gz --prefix=arch-desktop/ \
+    -o "$HOME/Downloads/arch-desktop-v0.6.0-dev.tar.gz" HEAD
+sha256sum "$HOME/Downloads/arch-desktop-v0.6.0-dev.tar.gz"
+```
+
+Transfer the archive into the guest using your hypervisor or a read-only
+virtual disk/ISO. No personal files or credentials need to be transferred.
+In the guest, compare the digest with the one recorded on the host, then:
+
+```bash
+mkdir -p ~/Projects
+tar -xzf ~/arch-desktop-v0.6.0-dev.tar.gz -C ~/Projects
+cd ~/Projects/arch-desktop
+bash tests/run.sh
+bash install.sh --version
+bash install.sh --plan
+bash install.sh --check
+```
+
+The archive path assumes you copied it into the guest's home. This transfer
+is for local development, not public release verification.
+
+## 3. Check source freshness, then install
+
+In the guest from the installer directory:
+
+```bash
+pin=$(cat sources/brave-bin.commit)
+remote=$(git ls-remote --exit-code https://aur.archlinux.org/brave-bin.git refs/heads/master)
+printf 'Reviewed: %s\nUpstream: %s\n' "$pin" "$remote"
+```
+
+Proceed only if the upstream hash matches the reviewed hash. If it differs,
+stop, inspect the new recipe and all changed executable/install files on the
+maintainer machine, and regenerate the source archive after review. Never
+blindly replace the pin to bypass the guard. Also inspect Arch news before
+upgrades: https://archlinux.org/news/. Take the clean snapshot if not yet done.
+
+Run once, from a local TTY as the ordinary user:
+
+```bash
+bash install.sh --install
+```
+
+Record the exit status immediately (`echo $?`), prompt count and elapsed time.
+The expected result is a complete installation record, with at most the initial
+sudo authentication under ordinary Arch sudo policy. Additional prompts or a
+hung headless LazyVim bootstrap are defects to investigate, not reasons to
+weaken sudo. Do not reboot or continue if installation fails. Preserve the log,
+then restore the clean VM snapshot; never remove the lock and retry blindly.
+
+On success only:
+
+```bash
+sudo reboot
+```
+
+## 4. Post-reboot checks
+
+Log in through Noctalia Greeter. Open Alacritty (Super+Q), then:
+
+```bash
+cd ~/Projects/arch-desktop
+bash tests/acceptance.sh
+hyprctl configerrors
+systemctl --failed --no-pager
+systemctl --user --failed --no-pager
+```
+
+The acceptance script checks package presence, running desktop, enabled
+services, defaults and installed security settings. It does not authenticate
+via Polkit, verify live nft rules, or inspect the browser sandbox. Investigate
+all failures; skip Bluetooth only when no virtual controller exists.
+
+Perform the following read-only privileged checks separately in the VM:
+
+```bash
+sudo nft -c -f /etc/nftables.conf
+sudo nft list table inet arch_desktop
+sudo nft list ruleset
+sudo -l
+sudo stat -c '%U:%G %a %n' /opt/brave-bin/chrome-sandbox
+sudo find /var/lib -maxdepth 1 -name 'adbrave-*' -print
+pacman-conf SigLevel
+pacman-conf --repo-list
+```
+
+Expect active IPv4/IPv6 input and forward drop policies, outbound accept,
+only expected rules, trusted official repository package signatures, normal
+sudo authentication, sandbox file root-owned with mode 4755 as specified in
+the reviewed recipe, and no leftover temporary Brave build state. Inspect
+per-repo effective SigLevel (`pacman-conf --repo core SigLevel` and `extra`,
+plus `multilib` if enabled). File mode alone does not prove the sandbox works.
+
+## 5. Manual desktop acceptance matrix
+
+Mark PASS, FAIL, or N/A with a reason; never mark an unperformed test PASS.
+
+| Test | Expected behavior | Result |
+|---|---|---|
+| Boot/greeter | Noctalia Greeter only; password required; no auto-login | Pending |
+| Hyprland | No config errors; default layout, theme and animations | Pending |
+| Noctalia | Bar, launcher, notifications, wallpaper, clipboard work | Pending |
+| Lock and unlock | Super+L locks; wrong password rejected; correct password unlocks | Pending |
+| Logout | Session menu logs out to Noctalia Greeter; login again | Pending |
+| Native Polkit | `pkexec /usr/bin/true` as desktop user opens Noctalia's agent; cancel then retry/authenticate | Pending |
+| Alacritty | Super+Q opens default terminal | Pending |
+| Strata | Super+E opens home; file operations and removable storage work | Pending |
+| Brave | Super+B opens stable Brave; HTTPS navigation works | Pending |
+| Brave policies | `brave://policy` shows intended policies applied, no unknown/error entries; features absent | Pending |
+| Brave sandbox | `brave://sandbox` shows sandbox protections active; no disabling flags at `brave://version` | Pending |
+| Brave graphics | `brave://gpu` reports expected acceleration or documented VM fallback | Pending |
+| LazyVim | `nvim` starts without errors; `:Lazy` and `:checkhealth` reviewed; edit/save a disposable file | Pending |
+| Networking | Normal DNS and HTTPS; VM DHCP reconnect after reboot | Pending |
+| Firewall | Inspect live rules; verify an intentionally opened disposable test service cannot be reached from an isolated peer with a working route; test IPv4/IPv6 if available | Pending |
+| Audio | `wpctl status`; play audio, test microphone if available | Pending |
+| Bluetooth | Pair/unpair a test device (physical hardware if VM has none) | Pending |
+| Power | `powerprofilesctl list`; switch supported profile and restore it | Pending |
+| Portals | Browser file picker and consent-based screen sharing work | Pending |
+| Screenshots/clipboard | `grim -g "$(slurp)" /tmp/arch-desktop-test.png`; copy/paste test text | Pending |
+| Reboot | Second boot returns to functional desktop | Pending |
+
+A native authentication prompt proves more than the `polkitd` service state.
+For `pkexec /usr/bin/true`, a cancelled authentication should fail; a successful
+one should exit 0 (the privileged command has no side effect). Do not change
+Polkit rules to force a successful test. Check Noctalia config if no dialog.
+A firewall test through NAT without an actual peer route is not evidence that
+firewall filtering works. Do not expose the test service to the internet.
+
+## 6. Update, negative and recovery tests
+
+After the GUI tests, take another VM snapshot **installed-working**. Retain
+clean-arch. Perform the following on disposable clones/snapshots, not the host.
+
+- Fresh install repeat: restore clean-arch and install the same reviewed source
+  again; compare results and inventories. Different rolling package versions
+  must be recorded, not silently interpreted as byte-identical reproduction.
+- Second install rejection: from a local TTY (after logging out), a repeated
+  combined install must fail without replacing application data. Record the
+  reason; existing greeter/config guards may fire before the lock guard.
+- Stale Brave pin: on a disposable clean snapshot modify a copy of the pin to
+  40 zeroes; verify combined install refuses before package transactions.
+  Restore clean-arch afterward; do not use a deliberately invalid tree.
+- Update: from an installed snapshot with reviewed current Brave pin and no
+  custom repositories run `bash install.sh --update`; reboot, rerun smoke and
+  browser tests. Repeat with a stale pin on a disposable clone: the official
+  upgrade may succeed but Brave must fail closed; restore the clone afterward.
+- Failure/recovery: on a disposable guest interrupt a running install and
+  confirm no completion marker was written; capture the log and restore the
+  clean snapshot. Verify base networking/TTY and repeat a clean install.
+- Signed artifact verification: generate a disposable signing key, sign a
+  versioned committed development artifact per PHASE6.md, verify with a keyring
+  containing only that key, and reject a tampered archive with the original
+  signature. Never use the test key for public stable releases.
+
+Capture diagnostics before restoring a failed snapshot: installer log path,
+failed command, versions and relevant redacted journal entries. Do not share
+full raw logs or private keys. See earlier phase guides for recovery commands.
+
+## 7. Physical-hardware and release gates
+
+VM results do not establish physical hardware compatibility. On a dedicated
+spare machine or disposable drive with independent backups, repeat the full
+install and test GPU acceleration, Wi-Fi reconnect, Bluetooth, suspend/resume,
+external displays and audio. Intel, AMD and NVIDIA require separate evidence;
+Nouveau is the only initial NVIDIA path and may not work for every GPU.
+
+Do not mark Phase 7 complete, tag stable or publish an unattended public install
+command until the native acceptance matrix, recovery and update tests pass and
+remaining Phase 6 release blockers are resolved: reviewed LazyVim bootstrap and
+plugin/tool dependency locks, Strata version pin and update strategy, package
+reproducibility scope, public release key trust and tested bootstrap distribution.
+The maintainer must explicitly approve any reduced support scope.

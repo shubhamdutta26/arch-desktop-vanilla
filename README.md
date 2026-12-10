@@ -1,7 +1,7 @@
 # Arch Desktop
 
 Minimal, vanilla, modular, security-focused Arch Linux + Hyprland + Noctalia.
-Development status: **Phase 6**. Combined installer implemented for development testing; not a stable release.
+Development status: **Phase 7 acceptance testing**. Installer v0.6.0-dev; not a stable release.
 
 ## Target
 
@@ -76,6 +76,10 @@ GPU support and signature policy are not validated by the read-only `--check`.
 `bash tests/run.sh` performs Bash syntax checks, manifest validation tests, CLI
 failure-path tests, OS fixture tests and private log tests. ShellCheck runs if
 installed; GitHub Actions requires it. CI is not an Arch installation test.
+
+For fresh-VM installation, post-reboot checks, failure recovery and release gates,
+see [Phase 7 acceptance testing](docs/PHASE7.md). Run `bash tests/acceptance.sh`
+only after graphical login on the disposable test system.
 
 See [roadmap](ROADMAP.md), [sources](docs/SOURCES.md), and [changelog](CHANGELOG.md).
 A public repository and license have not been created or selected by this scaffold.
