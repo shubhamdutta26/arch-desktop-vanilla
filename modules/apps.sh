@@ -41,7 +41,7 @@ phase3_guard() {
 }
 phase3_install() (
     local mode=${1:-standalone}
-    local brave_commit lazy_commit work keeper='' hypr=$HOME/.config/hypr/hyprland.lua
+    local brave_commit lazy_commit work tool keeper='' hypr=$HOME/.config/hypr/hyprland.lua
     local -a packages
     [[ -t 0 && -z ${WAYLAND_DISPLAY:-} && -z ${DISPLAY:-} && ${XDG_SESSION_TYPE:-tty} == tty ]] || die 'Use a fresh Arch VM from a local text console.'
     brave_commit=$(read_reviewed_commit "$ROOT/sources/brave-bin.commit") || die 'Reviewed Brave AUR pin required; see docs/PHASE3.md.'
@@ -60,7 +60,11 @@ phase3_install() (
     (while sleep 30; do sudo -n -v || exit; done) &
     keeper=$!
     mapfile -t packages < <(grep -vE '^(#|$)' "$ROOT/packages/apps.txt")
-    sudo -n pacman -Syu --needed --noconfirm -- neovim wl-clipboard udisks2 "${packages[@]}" 2>&1 | tee -a "$LOG_FILE"
+    install_base_and_packages neovim wl-clipboard udisks2 "${packages[@]}" 2>&1 | tee -a "$LOG_FILE"
+    # Fail before downloading/building third-party applications if a tool is absent.
+    for tool in xdg-mime update-desktop-database python3 openssl nvim; do
+        command -v "$tool" >/dev/null || die "Missing application prerequisite: $tool"
+    done
     strata_prepare "$work/strata"
     brave_install "$work/brave" 2>&1 | tee -a "$LOG_FILE"
     # End timestamp maintenance before running upstream user applications.

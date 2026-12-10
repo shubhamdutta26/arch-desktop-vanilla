@@ -33,3 +33,25 @@ show_plan() {
     printf '\n[Noctalia integrations — Phase 2]\n  Greeter, native Polkit agent, bar, notifications, launcher, lock, logout, wallpaper, clipboard\n'
     printf '\nPlan only. No packages or services were changed.\n'
 }
+
+# Install common dependencies before the desktop/application stages use them.
+# The caller has already validated manifests and repository signature policy.
+install_base_and_packages() {
+    local entries
+    local -a base
+    entries=$(grep -vE '^(#|$)' "$ROOT/packages/base.txt") || die 'Cannot read base package manifest.'
+    mapfile -t base <<< "$entries"
+    sudo -n pacman -Syu --needed --noconfirm -- "${base[@]}" "$@"
+}
+
+# Do not mark a full installation complete if a planned package was omitted.
+verify_manifest_packages() {
+    local name file package
+    for name in "${MANIFEST_NAMES[@]}"; do
+        file="$ROOT/packages/$name.txt"
+        while IFS= read -r package || [[ -n $package ]]; do
+            [[ -z $package || $package == \#* ]] && continue
+            pacman -Q -- "$package" >/dev/null || die "Planned package missing: $package"
+        done < "$file"
+    done
+}

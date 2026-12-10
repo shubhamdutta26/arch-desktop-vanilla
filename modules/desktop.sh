@@ -3,7 +3,7 @@
 PHASE2_PACKAGES=(hyprland noctalia noctalia-greeter greetd alacritty polkit)
 
 phase2_plan() {
-    printf 'Phase 2 official packages (plus dependencies):\n'
+    printf 'Phase 2 official packages (plus base manifest and dependencies):\n'
     printf '  %s\n' "${PHASE2_PACKAGES[@]}"
     printf 'Generate Hyprland Lua from packaged defaults; enable native Noctalia Polkit agent; configure greetd; enable for next boot.\n'
 }
@@ -64,7 +64,7 @@ phase2_install() (
     # Reuse only the normal sudo timestamp; never modify sudoers.
     (while sleep 30; do sudo -n -v || exit; done) &
     keeper=$!
-    sudo -n pacman -Syu --needed --noconfirm -- "${PHASE2_PACKAGES[@]}" 2>&1 | tee -a "$LOG_FILE"
+    install_base_and_packages "${PHASE2_PACKAGES[@]}" 2>&1 | tee -a "$LOG_FILE"
     [[ -x /usr/bin/noctalia-greeter-session && -x /usr/bin/noctalia-greeter-apply-appearance ]] || die 'Greeter executables missing.'
     [[ -r /usr/share/wayland-sessions/hyprland.desktop ]] || die 'Hyprland session entry missing.'
     getent passwd greeter >/dev/null || die 'Greeter service account missing.'
@@ -80,7 +80,7 @@ phase2_install() (
     # Check again after package installation; a stock packaged config is safe to back up and replace.
     phase2_guard_greeter
     if ! cmp -s /etc/greetd/config.toml "$ROOT/config/greetd/config.toml"; then
-        backup=$(sudo -n mktemp -d /var/backups/arch-desktop-greetd.XXXXXXXX)
+        backup=$(create_system_backup greeter) || die 'Cannot create greeter backup.'
         if [[ -f /etc/greetd/config.toml ]]; then sudo -n cp -a -- /etc/greetd/config.toml "$backup/config.toml"; fi
         log "Greeter backup: $backup"
         sudo -n install -o root -g root -m 644 -- "$ROOT/config/greetd/config.toml" /etc/greetd/config.toml

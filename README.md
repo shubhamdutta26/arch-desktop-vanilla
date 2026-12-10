@@ -1,7 +1,7 @@
 # Arch Desktop
 
 Minimal, vanilla, modular, security-focused Arch Linux + Hyprland + Noctalia.
-Development status: **Phase 7 acceptance testing**. Installer v0.6.0-dev; not a stable release.
+Development status: **Phase 7 acceptance testing**. Installer v0.6.1-dev; not a stable release.
 
 ## Target
 

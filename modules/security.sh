@@ -83,7 +83,7 @@ phase5_install() (
     [[ -z $rules ]] || die 'Existing live nftables rules; refusing to modify.'
     sudo -n nft -c -f "$ROOT/config/security/nftables.conf" || die 'Firewall validation failed; no configuration installed.'
     if ! cmp -s /etc/nftables.conf "$ROOT/config/security/nftables.conf"; then
-        backup=$(sudo -n mktemp -d /var/backups/arch-desktop-firewall.XXXXXXXX)
+        backup=$(create_system_backup firewall) || die 'Cannot create firewall backup.'
         if [[ -f /etc/nftables.conf ]]; then sudo -n cp -a -- /etc/nftables.conf "$backup/nftables.conf"; fi
         log "Firewall backup: $backup"
         sudo -n install -o root -g root -m 644 -- "$ROOT/config/security/nftables.conf" /etc/nftables.conf

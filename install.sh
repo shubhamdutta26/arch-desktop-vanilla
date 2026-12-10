@@ -39,7 +39,7 @@ source "$ROOT/modules/workflow.sh"
 
 usage() {
     cat <<'HELP'
-Arch Desktop — Phase 6 (0.6.0-dev)
+Arch Desktop — Phase 6 (0.6.1-dev)
 Usage: bash install.sh [--check | --plan | --install | --update | --install-desktop | --install-apps | --install-integration | --install-security | --help | --version]
   --check    Validate manifests and local Arch prerequisites (default).
              Writes only a private user-state log; no sudo or network calls.

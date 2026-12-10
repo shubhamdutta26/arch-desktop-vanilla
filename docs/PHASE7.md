@@ -1,6 +1,6 @@
 # Phase 7 — native installation and acceptance testing
 
-Test the exact v0.6.0-dev installer on a disposable Arch VM. This testing-only
+Test the exact v0.6.1-dev installer on a disposable Arch VM. This testing-only
 phase does not change installation logic or the installer version. Passing
 source tests is not equivalent to passing a native installation. Record the
 Git commit, date, hypervisor, GPU, kernel and result of each test. Keep personal
@@ -48,8 +48,8 @@ On the development workstation, from the reviewed repository checkout:
 git status --short
 git rev-parse HEAD
 git archive --format=tar.gz --prefix=arch-desktop/ \
-    -o "$HOME/Downloads/arch-desktop-v0.6.0-dev.tar.gz" HEAD
-sha256sum "$HOME/Downloads/arch-desktop-v0.6.0-dev.tar.gz"
+    -o "$HOME/Downloads/arch-desktop-v0.6.1-dev.tar.gz" HEAD
+sha256sum "$HOME/Downloads/arch-desktop-v0.6.1-dev.tar.gz"
 ```
 
 Transfer the archive into the guest using your hypervisor or a read-only
@@ -58,7 +58,7 @@ In the guest, compare the digest with the one recorded on the host, then:
 
 ```bash
 mkdir -p ~/Projects
-tar -xzf ~/arch-desktop-v0.6.0-dev.tar.gz -C ~/Projects
+tar -xzf ~/arch-desktop-v0.6.1-dev.tar.gz -C ~/Projects
 cd ~/Projects/arch-desktop
 bash tests/run.sh
 bash install.sh --version
@@ -220,3 +220,17 @@ remaining Phase 6 release blockers are resolved: reviewed LazyVim bootstrap and
 plugin/tool dependency locks, Strata version pin and update strategy, package
 reproducibility scope, public release key trust and tested bootstrap distribution.
 The maintainer must explicitly approve any reduced support scope.
+
+## Native regression retest (0.6.1-dev)
+
+The first physical installation required manual creation of `/var/backups` and
+installation of `xdg-utils` before MIME registration. Both fixes are now in
+the installer. For the next clean test, do not pre-create `/var/backups` or
+preinstall `xdg-utils` solely to work around these bugs. From the normal user
+TTY run `bash install.sh --install` once. After it returns success, reboot and
+run `bash tests/acceptance.sh` from the graphical session. Check that the
+installation record is complete and no manual intervention beyond normal sudo
+authentication was needed. Preserve any failure log. Do not rerun the combined
+installer on the manually recovered first test system. A clean retest remains
+required; the earlier successful graphical login did not prove unattended
+installation.

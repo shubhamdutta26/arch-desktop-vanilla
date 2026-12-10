@@ -58,6 +58,7 @@ workflow_install() (
     lazyvim_prepare "$work/lazyvim" "$lazy_commit"
     lazyvim_install "$work/lazyvim"
     cp -- "$HOME/.config/nvim/lazy-lock.json" "$run/lazy-lock.json"
+    verify_manifest_packages
     workflow_inventory "$run" after
     printf '%s\n' "$LOG_FILE" > "$run/log-path"
     touch "$run/complete"

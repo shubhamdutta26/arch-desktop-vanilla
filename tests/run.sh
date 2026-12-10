@@ -23,7 +23,7 @@ fi
 help_output=$(bash install.sh --help)
 grep -q 'Phase 6' <<< "$help_output"
 pass 'help'
-[[ $(bash install.sh --version) == 0.6.0-dev ]]
+[[ $(bash install.sh --version) == 0.6.1-dev ]]
 pass 'version'
 bash install.sh --plan > "$TMP/plan.out"
 grep -q 'noctalia-greeter' "$TMP/plan.out"
@@ -277,7 +277,7 @@ source "$ROOT/modules/brave.sh"
 )
 pass 'current Brave revision enforcement'
 expect_failure bash install.sh --update --plan
-expect_failure bash scripts/bootstrap.sh invalid v0.6.0-dev /nonexistent
+expect_failure bash scripts/bootstrap.sh invalid v0.6.1-dev /nonexistent
 expect_failure bash scripts/sign-release.sh v1.0.0 0123456789012345678901234567890123456789
 pass 'update argument and release signing guards'
 grep -Fq -- '--property=NoNewPrivileges=yes' modules/brave.sh
@@ -288,4 +288,65 @@ acceptance_help=$(bash tests/acceptance.sh --help)
 grep -Fq 'Manual acceptance' <<< "$acceptance_help"
 expect_failure bash tests/acceptance.sh --invalid
 pass 'acceptance helper argument validation'
+# Barebones regression: mock every privileged call; never touch /var/backups.
+(
+    fixture_parent=$TMP/backup-parent
+    fixture_owner=0
+    fixture_mode=755
+    sudo() {
+        case "$*" in
+            '-n test -L /var/backups') test -L "$fixture_parent" ;;
+            '-n test ! -e /var/backups') test ! -e "$fixture_parent" ;;
+            '-n test -d /var/backups') test -d "$fixture_parent" ;;
+            '-n mkdir -p -m 0755 -- /var/backups') mkdir -p -m 755 "$fixture_parent" ;;
+            '-n stat -c %u %a -- /var/backups') printf '%s %s\n' "$fixture_owner" "$fixture_mode" ;;
+            '-n mktemp -d -- /var/backups/arch-desktop-greetd.XXXXXXXX') mktemp -d "$fixture_parent/arch-desktop-greetd.XXXXXXXX" ;;
+            '-n mktemp -d -- /var/backups/arch-desktop-firewall.XXXXXXXX') mktemp -d "$fixture_parent/arch-desktop-firewall.XXXXXXXX" ;;
+            *) return 99 ;;
+        esac
+    }
+    [[ ! -e $fixture_parent ]]
+    backup=$(create_system_backup greeter)
+    [[ -d $backup && $backup == "$fixture_parent/arch-desktop-greetd."* && $(stat -c %a "$backup") == 700 ]]
+    backup=$(create_system_backup firewall)
+    [[ -d $backup && $backup == "$fixture_parent/arch-desktop-firewall."* ]]
+    fixture_mode=777
+    if (create_system_backup greeter) > "$TMP/backup-error" 2>&1; then fail 'unsafe greeter backup accepted'; fi
+    fixture_mode=755
+    fixture_owner=1000
+    if (create_system_backup firewall) > "$TMP/backup-error" 2>&1; then fail 'unsafe firewall backup accepted'; fi
+    fixture_owner=0
+    mv "$fixture_parent" "$fixture_parent.real"
+    ln -s "$fixture_parent.real" "$fixture_parent"
+    if (create_system_backup greeter) > "$TMP/backup-error" 2>&1; then fail 'unsafe greeter backup accepted'; fi
+)
+pass 'system backups: missing directory, reuse and unsafe paths'
+(
+    sudo() { printf '%s\n' "$@"; }
+    install_base_and_packages hyprland noctalia > "$TMP/base-transaction"
+    printf '%s\n' -n pacman -Syu --needed --noconfirm -- sudo git curl ca-certificates xdg-utils xdg-user-dirs hyprland noctalia > "$TMP/base-expected"
+    cmp -s "$TMP/base-transaction" "$TMP/base-expected"
+    install_base_and_packages neovim > "$TMP/apps-transaction"
+    grep -Fxq xdg-utils "$TMP/apps-transaction"
+    grep -Fxq xdg-user-dirs "$TMP/apps-transaction"
+)
+# shellcheck disable=SC2016
+grep -Fq 'install_base_and_packages "${PHASE2_PACKAGES[@]}"' modules/desktop.sh
+# shellcheck disable=SC2016
+grep -Fq 'install_base_and_packages neovim wl-clipboard udisks2 "${packages[@]}"' modules/apps.sh
+pass 'base packages included in early desktop and application transactions'
+mkdir "$TMP/mock-pacman"
+cat > "$TMP/mock-pacman/pacman" <<'MOCK'
+#!/usr/bin/env bash
+[[ $# == 3 && $1 == -Q && $2 == -- && $3 != "${MISSING_PACKAGE:-}" ]]
+MOCK
+chmod 755 "$TMP/mock-pacman/pacman"
+(
+    export PATH="$TMP/mock-pacman:$PATH"
+    verify_manifest_packages
+    export MISSING_PACKAGE=xdg-utils
+    if (verify_manifest_packages) > "$TMP/missing-package" 2>&1; then fail 'missing planned package accepted'; fi
+    grep -Fq 'Planned package missing: xdg-utils' "$TMP/missing-package"
+)
+pass 'complete installation requires all manifest packages'
 printf '\n%d checks passed.\n' "$passed"

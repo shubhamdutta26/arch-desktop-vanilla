@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.6.1-dev
+
+- Fix missing /var/backups on barebones Arch for greeter and firewall backups.
+- Install base dependencies before desktop and application integration, including xdg-utils.
+- Check application tools before third-party downloads/builds and verify all manifest packages before marking completion.
+- Add non-mutating regression tests for the first physical installation failures.
+
 ## 0.6.0-dev
 
 - Combine installation stages with inventory, failure marker and deferred LazyVim bootstrap.
