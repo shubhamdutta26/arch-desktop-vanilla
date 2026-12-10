@@ -19,7 +19,10 @@ phase2_guard_user() {
     fi
     if [[ -e $config/noctalia || -L $config/noctalia ]]; then
         file=$config/noctalia/arch-desktop.toml
-        [[ -f $file && ! -L $file ]] && cmp -s "$file" "$ROOT/config/noctalia/arch-desktop.toml" || die 'Existing unmanaged Noctalia config; use a fresh VM.'
+        if [[ ! -f $file || -L $file ]] ||
+            ! cmp -s "$file" "$ROOT/config/noctalia/arch-desktop.toml"; then
+            die 'Existing unmanaged Noctalia config; use a fresh VM.'
+        fi
         [[ -z $(find "$config/noctalia" -mindepth 1 -maxdepth 1 ! -name arch-desktop.toml -print -quit) ]] || die 'Additional Noctalia configuration found; refusing to modify.'
     elif [[ -e $state/noctalia || -L $state/noctalia ]]; then
         die 'Existing Noctalia state; use a fresh VM.'
