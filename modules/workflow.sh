@@ -6,10 +6,10 @@ workflow_guard() {
     systemctl is-active --quiet NetworkManager.service || die 'NetworkManager must already be running.'
     systemctl --user show-environment >/dev/null || die 'Working systemd user session required.'
     pacman -Q linux >/dev/null || die 'Standard Arch linux kernel required.'
-    phase2_guard_user "$HOME/.config" "$HOME/.local/state"
-    phase2_guard_greeter
-    phase3_guard
-    phase4_guard_services
+    desktop_guard_user "$HOME/.config" "$HOME/.local/state"
+    desktop_guard_greeter
+    apps_guard
+    services_guard
     security_guard_firewall
     security_guard_nft_file
     security_guard_config /etc/sysctl.d/90-arch-desktop.conf "$ROOT/config/security/90-arch-desktop.conf"
@@ -24,10 +24,10 @@ workflow_inventory() {
     pacman -Qqe > "$directory/$label.explicit.txt"
 }
 workflow_steps() {
-    phase2_install
-    phase3_install defer-lazyvim
-    phase4_install
-    phase5_install
+    desktop_install
+    apps_install defer-lazyvim
+    integration_install
+    security_install
 }
 workflow_install() (
     local run keeper='' work='' lock lazy_commit
@@ -87,5 +87,5 @@ workflow_update() (
     work=$(mktemp -d)
     brave_prepare "$work/brave" "$pin"
     brave_install "$work/brave" 2>&1 | tee -a "$LOG_FILE"
-    log 'Official packages and reviewed Brave updated. Strata and LazyVim updates are separate; see docs/PHASE6.md. Reboot if required.'
+    log 'Official packages and reviewed Brave updated. Strata and LazyVim updates are separate; see docs/INSTALLATION.md. Reboot if required.'
 )

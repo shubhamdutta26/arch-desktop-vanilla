@@ -20,7 +20,7 @@ security_package_policy() {
     done <<< "$repos"
 }
 security_plan() {
-    printf '\nPhase 5: trusted official repository signatures; nftables IPv4/IPv6 host firewall; conservative sysctl hardening; service audit.\n'
+    printf '\nSecurity: trusted official repository signatures; nftables IPv4/IPv6 host firewall; conservative sysctl hardening; service audit.\n'
     printf '  Firewall: deny unsolicited inbound and forwarding; allow outbound, DHCP, ICMP and established traffic.\n'
     printf '  No sudoers, bootloader, disk encryption or Secure Boot changes.\n'
 }
@@ -34,7 +34,7 @@ security_guard_config() {
 security_guard_firewall() {
     local unit
     for unit in nftables.service firewalld.service ufw.service iptables.service ip6tables.service docker.service docker.socket libvirtd.service libvirtd.socket; do
-        if phase4_service_conflict "$unit"; then
+        if service_conflict "$unit"; then
             # Allow the installer-managed, enabled but inactive nftables unit on a pre-reboot retry.
             if [[ $unit == nftables.service ]] && ! systemctl is-active --quiet "$unit" &&
                 cmp -s /etc/nftables.conf "$ROOT/config/security/nftables.conf"; then continue; fi
@@ -54,7 +54,7 @@ security_guard_nft_file() {
         fi
     fi
 }
-phase5_install() (
+security_install() (
     local keeper='' backup rules units
     [[ -t 0 && -z ${WAYLAND_DISPLAY:-} && -z ${DISPLAY:-} && -z ${SSH_CONNECTION:-} && ${XDG_SESSION_TYPE:-tty} == tty ]] || die 'Run on a fresh Arch VM from a local TTY, before reboot.'
     security_package_policy
@@ -94,5 +94,5 @@ phase5_install() (
     units=$(systemctl list-unit-files --type=service --state=enabled --no-legend --plain) || die 'Cannot audit enabled system services.'
     log 'Enabled system services (review; no unrelated services changed):'
     log "$units"
-    log 'Phase 5 configured for next boot. No live firewall or sysctl settings changed. Verify after reboot.'
+    log 'Security configured for next boot. No live firewall or sysctl settings changed. Verify after reboot.'
 )

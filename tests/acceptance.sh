@@ -6,7 +6,7 @@ usage() {
     printf '%s\n' 'Usage: bash tests/acceptance.sh [--help]' \
         'Run after a complete installation and graphical login on a disposable Arch VM.' \
         'Checks only; no sudo, configuration changes, network requests or software installs.' \
-        'Manual acceptance and privileged firewall checks: docs/PHASE7.md.'
+        'Manual acceptance and privileged firewall checks: docs/ACCEPTANCE.md.'
 }
 if (( $# )); then
     if (( $# == 1 )) && [[ $1 == --help ]]; then usage; exit 0; fi

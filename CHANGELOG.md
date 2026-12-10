@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- Replace development-stage labels with descriptive installer messages and documentation.
+- Retain legacy generated configuration markers for compatibility; no installation logic changes.
+
 ## 0.6.1-dev
 
 - Fix missing /var/backups on barebones Arch for greeter and firewall backups.
@@ -36,13 +41,13 @@
 - Add signature and archive tamper tests.
 
 
-## 0.2.0-dev — Phase 2
+## 0.2.0-dev
 
 - Add partial official-package desktop installation, upstream Lua integration,
   native Polkit configuration, Noctalia Greeter setup and safe TTY checks.
 - Add fixture tests and VM acceptance/recovery instructions.
 
-## 0.1.0-dev — Phase 1
+## 0.1.0-dev
 
 - Added non-destructive installer entry point, private logs and preflight checks.
 - Added declarative package manifests and upstream source inventory.

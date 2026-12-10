@@ -35,7 +35,7 @@ hardware_nvidia_present() {
     return 1
 }
 hardware_plan() {
-    printf '\nPhase 4: desktop services, Mesa graphics, audio firmware and session integration.\n'
+    printf '\nHardware and services: desktop services, Mesa graphics, audio firmware and session integration.\n'
     printf '  Hardware-selected packages (this machine only):\n'
     hardware_packages /sys/bus/pci/devices | sed 's/^/    /'
     if hardware_nvidia_present /sys/bus/pci/devices; then

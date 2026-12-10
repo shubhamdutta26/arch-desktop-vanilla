@@ -21,8 +21,8 @@ power-profiles-daemon
 grim
 slurp
 wl-clipboard
-# Needed for graphical removable-storage operations; integration tested later.
+# Needed for graphical removable-storage operations; verify in native acceptance.
 udisks2
-# Phase 4: shared graphics/audio support; vendor drivers selected via sysfs.
+# Shared graphics/audio support; vendor drivers selected via sysfs.
 mesa
 alsa-ucm-conf

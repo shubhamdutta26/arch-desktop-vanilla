@@ -21,7 +21,8 @@ else
     printf 'SKIP: ShellCheck not installed\n'
 fi
 help_output=$(bash install.sh --help)
-grep -q 'Phase 6' <<< "$help_output"
+grep -Fxq "Arch Desktop Installer ($(cat VERSION))" <<< "$help_output"
+if grep -Eiq 'phase[[:space:]]+[0-9]+' <<< "$help_output"; then fail 'obsolete development label in help'; fi
 pass 'help'
 [[ $(bash install.sh --version) == 0.6.1-dev ]]
 pass 'version'
@@ -29,6 +30,7 @@ bash install.sh --plan > "$TMP/plan.out"
 grep -q 'noctalia-greeter' "$TMP/plan.out"
 grep -q 'alacritty' "$TMP/plan.out"
 grep -q 'brave-bin' "$TMP/plan.out"
+if grep -Eiq 'phase[[:space:]]+[0-9]+' "$TMP/plan.out"; then fail 'obsolete development label in plan'; fi
 if grep -Eq '^  (kitty|brave-debloater|hyprpolkitagent|tuigreet|sddm|gdm|lightdm|hyprlock)$' "$TMP/plan.out"; then
     fail 'excluded package in plan'
 fi
@@ -112,11 +114,11 @@ grep -Fxq 'setup_wizard_enabled = false' config/noctalia/arch-desktop.toml
 grep -Fxq 'command = "/usr/bin/noctalia-greeter-session"' config/greetd/config.toml
 if grep -q 'initial_session' config/greetd/config.toml; then fail 'autologin configured'; fi
 pass 'native agent, greeter and no autologin'
-phase2_guard_user "$HOME/.config" "$TMP/desktop-state"
+desktop_guard_user "$HOME/.config" "$TMP/desktop-state"
 mkdir -p "$HOME/.config/hypr"
 printf 'personal config\n' > "$HOME/.config/hypr/hyprland.lua"
 # shellcheck disable=SC2016
-expect_failure bash -c 'ROOT=$1; source modules/common.sh; source modules/desktop.sh; phase2_guard_user "$HOME/.config" "$2"' _ "$ROOT" "$TMP/desktop-state"
+expect_failure bash -c 'ROOT=$1; source modules/common.sh; source modules/desktop.sh; desktop_guard_user "$HOME/.config" "$2"' _ "$ROOT" "$TMP/desktop-state"
 grep -q 'unmanaged Hyprland' "$TMP/failure.out"
 grep -Fxq 'personal config' "$HOME/.config/hypr/hyprland.lua"
 pass 'existing unmanaged config protected'
@@ -191,7 +193,7 @@ source "$ROOT/modules/services.sh"
     # Successful verification in this fixture; sudo is also mocked above.
     # shellcheck disable=SC2032
     systemctl() { printf '%s\n' "$*" >> "$TMP/service-calls"; return 0; }
-    phase4_enable_services
+    services_enable
 )
 grep -Fxq -- '-n systemctl enable NetworkManager.service bluetooth.service' "$TMP/service-calls"
 grep -Fxq -- '--user enable pipewire.socket pipewire-pulse.socket wireplumber.service xdg-user-dirs.service' "$TMP/service-calls"
@@ -202,7 +204,7 @@ pass 'service enablement is deferred until reboot'
         if [[ $* == 'is-active --quiet systemd-networkd.service' ]]; then return 0; fi
         return 1
     }
-    if (phase4_guard_services) >"$TMP/failure.out" 2>&1; then fail "conflicting service accepted"; fi
+    if (services_guard) >"$TMP/failure.out" 2>&1; then fail "conflicting service accepted"; fi
 )
 grep -q 'Conflicting service: systemd-networkd.service' "$TMP/failure.out"
 pass 'conflicting network manager rejected'
@@ -258,10 +260,10 @@ pass 'security install cannot be combined with plan'
 # shellcheck source=modules/workflow.sh
 source "$ROOT/modules/workflow.sh"
 (
-    phase2_install() { printf 'desktop\n'; }
-    phase3_install() { printf 'apps:%s\n' "$1"; }
-    phase4_install() { printf 'integration\n'; }
-    phase5_install() { printf 'security\n'; }
+    desktop_install() { printf 'desktop\n'; }
+    apps_install() { printf 'apps:%s\n' "$1"; }
+    integration_install() { printf 'integration\n'; }
+    security_install() { printf 'security\n'; }
     workflow_steps
 ) > "$TMP/stages"
 printf 'desktop\napps:defer-lazyvim\nintegration\nsecurity\n' > "$TMP/expected-stages"
@@ -331,7 +333,7 @@ pass 'system backups: missing directory, reuse and unsafe paths'
     grep -Fxq xdg-user-dirs "$TMP/apps-transaction"
 )
 # shellcheck disable=SC2016
-grep -Fq 'install_base_and_packages "${PHASE2_PACKAGES[@]}"' modules/desktop.sh
+grep -Fq 'install_base_and_packages "${DESKTOP_PACKAGES[@]}"' modules/desktop.sh
 # shellcheck disable=SC2016
 grep -Fq 'install_base_and_packages neovim wl-clipboard udisks2 "${packages[@]}"' modules/apps.sh
 pass 'base packages included in early desktop and application transactions'

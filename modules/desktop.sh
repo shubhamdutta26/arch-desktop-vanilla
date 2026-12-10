@@ -1,20 +1,21 @@
 #!/usr/bin/env bash
-# Phase 2 deliberately supports clean TTY installations only.
-PHASE2_PACKAGES=(hyprland noctalia noctalia-greeter greetd alacritty polkit)
+# Desktop installation deliberately supports clean TTY installations only.
+DESKTOP_PACKAGES=(hyprland noctalia noctalia-greeter greetd alacritty polkit)
 
-phase2_plan() {
-    printf 'Phase 2 official packages (plus base manifest and dependencies):\n'
-    printf '  %s\n' "${PHASE2_PACKAGES[@]}"
+desktop_plan() {
+    printf 'Graphical desktop packages (plus base manifest and dependencies):\n'
+    printf '  %s\n' "${DESKTOP_PACKAGES[@]}"
     printf 'Generate Hyprland Lua from packaged defaults; enable native Noctalia Polkit agent; configure greetd; enable for next boot.\n'
 }
 
-phase2_guard_user() {
+desktop_guard_user() {
     local config=$1 state=$2 file
     [[ $config == /* && $state == /* ]] || die 'XDG paths must be absolute.'
     [[ ! -L $config/hypr && ! -L $config/noctalia ]] || die 'Refusing symlinked desktop directories.'
     # A managed rerun is permitted, but never overwrite a different existing file.
     if [[ -e $config/hypr || -L $config/hypr ]]; then
         [[ -f $config/hypr/hyprland.lua && ! -L $config/hypr/hyprland.lua ]] || die 'Existing Hyprland directory; use a fresh VM.'
+        # Preserve the historical marker for byte-compatible managed configurations.
         grep -Fxq -- '-- arch-desktop: phase 2 integration' "$config/hypr/hyprland.lua" || die 'Existing unmanaged Hyprland config; use a fresh VM.'
     fi
     if [[ -e $config/noctalia || -L $config/noctalia ]]; then
@@ -29,7 +30,7 @@ phase2_guard_user() {
     fi
 }
 
-phase2_guard_greeter() {
+desktop_guard_greeter() {
     local unit target
     for unit in greetd sddm gdm lightdm lxdm ly slim; do
         if systemctl is-active --quiet "$unit.service"; then die "Active display manager: $unit. Use a fresh VM TTY."; fi
@@ -45,13 +46,13 @@ phase2_guard_greeter() {
     fi
 }
 
-phase2_install() (
+desktop_install() (
     local config=${XDG_CONFIG_HOME:-$HOME/.config} state=${XDG_STATE_HOME:-$HOME/.local/state}
     local work backup='' keeper='' pkg
-    [[ -t 0 && -z ${WAYLAND_DISPLAY:-} && -z ${DISPLAY:-} && ${XDG_SESSION_TYPE:-tty} == tty ]] || die 'Run Phase 2 from a local text console on a fresh VM, not a desktop session.'
-    [[ -z ${NOCTALIA_CONFIG_HOME:-} && -z ${NOCTALIA_STATE_HOME:-} ]] || die 'Custom Noctalia paths are not supported in Phase 2.'
-    phase2_guard_user "$config" "$state"
-    phase2_guard_greeter
+    [[ -t 0 && -z ${WAYLAND_DISPLAY:-} && -z ${DISPLAY:-} && ${XDG_SESSION_TYPE:-tty} == tty ]] || die 'Install the desktop from a local text console on a fresh VM, not a desktop session.'
+    [[ -z ${NOCTALIA_CONFIG_HOME:-} && -z ${NOCTALIA_STATE_HOME:-} ]] || die 'Custom Noctalia paths are not supported by the desktop installer.'
+    desktop_guard_user "$config" "$state"
+    desktop_guard_greeter
     for pkg in kitty brave-debloater hyprpolkitagent polkit-gnome polkit-kde-agent lxqt-policykit tuigreet greetd-tuigreet sddm gdm lightdm hyprlock swaylock waybar mako swaync; do
         if pacman -Q "$pkg" >/dev/null 2>&1; then die "Existing excluded package: $pkg. Use a fresh VM."; fi
     done
@@ -59,12 +60,12 @@ phase2_install() (
     trap 'if [[ -n $keeper ]]; then kill "$keeper" 2>/dev/null || true; wait "$keeper" 2>/dev/null || true; fi; rm -rf -- "$work"' EXIT
     trap 'exit 130' INT
     trap 'exit 143' TERM
-    log 'Phase 2: a full Arch upgrade and desktop package installation will run. Existing user configurations are not overwritten.'
+    log 'Desktop: a full Arch upgrade and desktop package installation will run. Existing user configurations are not overwritten.'
     sudo -v
     # Reuse only the normal sudo timestamp; never modify sudoers.
     (while sleep 30; do sudo -n -v || exit; done) &
     keeper=$!
-    install_base_and_packages "${PHASE2_PACKAGES[@]}" 2>&1 | tee -a "$LOG_FILE"
+    install_base_and_packages "${DESKTOP_PACKAGES[@]}" 2>&1 | tee -a "$LOG_FILE"
     [[ -x /usr/bin/noctalia-greeter-session && -x /usr/bin/noctalia-greeter-apply-appearance ]] || die 'Greeter executables missing.'
     [[ -r /usr/share/wayland-sessions/hyprland.desktop ]] || die 'Hyprland session entry missing.'
     getent passwd greeter >/dev/null || die 'Greeter service account missing.'
@@ -78,7 +79,7 @@ phase2_install() (
     if [[ ! -e $config/noctalia/arch-desktop.toml ]]; then install -m 600 -- "$ROOT/config/noctalia/arch-desktop.toml" "$config/noctalia/arch-desktop.toml"; fi
     noctalia config validate 2>&1 | tee -a "$LOG_FILE"
     # Check again after package installation; a stock packaged config is safe to back up and replace.
-    phase2_guard_greeter
+    desktop_guard_greeter
     if ! cmp -s /etc/greetd/config.toml "$ROOT/config/greetd/config.toml"; then
         backup=$(create_system_backup greeter) || die 'Cannot create greeter backup.'
         if [[ -f /etc/greetd/config.toml ]]; then sudo -n cp -a -- /etc/greetd/config.toml "$backup/config.toml"; fi
@@ -89,5 +90,5 @@ phase2_install() (
     sudo -n systemctl enable greetd.service 2>&1 | tee -a "$LOG_FILE"
     sudo -n systemctl set-default graphical.target 2>&1 | tee -a "$LOG_FILE"
     systemctl is-enabled --quiet greetd.service || die 'greetd was not enabled.'
-    log 'Phase 2 installation finished. No live session was started. Review logs and reboot manually.'
+    log 'Graphical desktop installed. No live session was started.'
 )

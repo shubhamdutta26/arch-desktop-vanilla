@@ -1,5 +1,5 @@
 # Bootable Arch, kernel, firmware, bootloader and user are assumed installed.
-# Bootstrap and session utilities; no package installation in Phase 1.
+# Bootstrap and session utilities.
 sudo
 git
 curl

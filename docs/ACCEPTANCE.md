@@ -1,7 +1,6 @@
-# Phase 7 — native installation and acceptance testing
+# Native installation and acceptance testing
 
-Test the exact v0.6.1-dev installer on a disposable Arch VM. This testing-only
-phase does not change installation logic or the installer version. Passing
+Test the exact installer revision on a disposable Arch VM. Passing
 source tests is not equivalent to passing a native installation. Record the
 Git commit, date, hypervisor, GPU, kernel and result of each test. Keep personal
 logs local and redact identifying data before sharing. No result is assumed.
@@ -198,13 +197,13 @@ clean-arch. Perform the following on disposable clones/snapshots, not the host.
   confirm no completion marker was written; capture the log and restore the
   clean snapshot. Verify base networking/TTY and repeat a clean install.
 - Signed artifact verification: generate a disposable signing key, sign a
-  versioned committed development artifact per PHASE6.md, verify with a keyring
+  versioned committed development artifact per INSTALLATION.md, verify with a keyring
   containing only that key, and reject a tampered archive with the original
   signature. Never use the test key for public stable releases.
 
 Capture diagnostics before restoring a failed snapshot: installer log path,
 failed command, versions and relevant redacted journal entries. Do not share
-full raw logs or private keys. See earlier phase guides for recovery commands.
+full raw logs or private keys. See component guides for recovery commands.
 
 ## 7. Physical-hardware and release gates
 
@@ -214,9 +213,9 @@ install and test GPU acceleration, Wi-Fi reconnect, Bluetooth, suspend/resume,
 external displays and audio. Intel, AMD and NVIDIA require separate evidence;
 Nouveau is the only initial NVIDIA path and may not work for every GPU.
 
-Do not mark Phase 7 complete, tag stable or publish an unattended public install
+Do not mark acceptance complete, tag stable or publish an unattended public install
 command until the native acceptance matrix, recovery and update tests pass and
-remaining Phase 6 release blockers are resolved: reviewed LazyVim bootstrap and
+remaining installation and reproducibility blockers are resolved: reviewed LazyVim bootstrap and
 plugin/tool dependency locks, Strata version pin and update strategy, package
 reproducibility scope, public release key trust and tested bootstrap distribution.
 The maintainer must explicitly approve any reduced support scope.
