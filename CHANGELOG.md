@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.6.0-dev
+
+- Combine installation stages with inventory, failure marker and deferred LazyVim bootstrap.
+- Isolate Brave builds in a temporary restricted system service and require a current reviewed recipe.
+- Add official package/Brave update command and development release signing/bootstrap.
+- Remove redundant Mesa VA-API virtual package name and declare Brave build dependencies.
+- Document snapshot recovery and outstanding dependency-lock and native-test blockers.
+
 ## 0.5.0-dev
 
 - Require trusted signatures for official repository packages in mutating actions.

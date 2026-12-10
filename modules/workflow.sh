@@ -1,0 +1,90 @@
+#!/usr/bin/env bash
+# Full install is a clean-VM operation, not a migration or transaction rollback.
+workflow_guard() {
+    [[ -t 0 && -z ${WAYLAND_DISPLAY:-} && -z ${DISPLAY:-} && -z ${SSH_CONNECTION:-} && ${XDG_SESSION_TYPE:-tty} == tty ]] || die 'Use a fresh Arch VM from a local TTY.'
+    [[ ${XDG_CONFIG_HOME:-$HOME/.config} == "$HOME/.config" && ${XDG_STATE_HOME:-$HOME/.local/state} == "$HOME/.local/state" ]] || die 'Standard XDG paths required.'
+    systemctl is-active --quiet NetworkManager.service || die 'NetworkManager must already be running.'
+    systemctl --user show-environment >/dev/null || die 'Working systemd user session required.'
+    pacman -Q linux >/dev/null || die 'Standard Arch linux kernel required.'
+    phase2_guard_user "$HOME/.config" "$HOME/.local/state"
+    phase2_guard_greeter
+    phase3_guard
+    phase4_guard_services
+    security_guard_firewall
+    security_guard_nft_file
+    security_guard_config /etc/sysctl.d/90-arch-desktop.conf "$ROOT/config/security/90-arch-desktop.conf"
+    local pin
+    pin=$(read_reviewed_commit "$ROOT/sources/brave-bin.commit") || die 'Reviewed Brave pin required.'
+    read_reviewed_commit "$ROOT/sources/lazyvim-starter.commit" >/dev/null || die 'Reviewed LazyVim pin required.'
+    brave_pin_current "$pin" || die 'Brave pin is not current or cannot be verified; maintainer review required.'
+}
+workflow_inventory() {
+    local directory=$1 label=$2
+    pacman -Q > "$directory/$label.packages.txt"
+    pacman -Qqe > "$directory/$label.explicit.txt"
+}
+workflow_steps() {
+    phase2_install
+    phase3_install defer-lazyvim
+    phase4_install
+    phase5_install
+}
+workflow_install() (
+    local run keeper='' work='' lock lazy_commit
+    workflow_guard
+    lock="$(dirname "$LOG_FILE")/install.lock"
+    # Persistent lock on failure: a partial package transaction is not safe to retry blindly.
+    mkdir -- "$lock" || die 'Previous or concurrent installation detected; restore clean snapshot before retrying.'
+    run=$(mktemp -d -- "$(dirname "$LOG_FILE")/install.XXXXXXXX")
+    printf '%s\n' "$run" > "$lock/run"
+    trap 'if [[ -n $keeper ]]; then kill "$keeper" 2>/dev/null || true; wait "$keeper" 2>/dev/null || true; fi; if [[ -n $work ]]; then rm -rf -- "$work"; fi; sudo -k >/dev/null 2>&1 || true; if [[ ! -f $run/complete ]]; then printf "Incomplete install: %s. Restore the pre-install snapshot.\n" "$run" >&2; fi' EXIT
+    trap 'exit 130' INT
+    trap 'exit 143' TERM
+    workflow_inventory "$run" before
+    cp -- "$ROOT/VERSION" "$run/installer-version"
+    cp -- "$ROOT/sources/"*.commit "$run/"
+    log "Inventory and recovery record: $run"
+    sudo -v
+    (while sleep 30; do sudo -n -v || exit; done) &
+    keeper=$!
+    workflow_steps
+    # No sudo timestamp while executing the LazyVim bootstrap or its plugins.
+    kill "$keeper" 2>/dev/null || true
+    wait "$keeper" 2>/dev/null || true
+    keeper=''
+    sudo -k
+    lazy_commit=$(read_reviewed_commit "$ROOT/sources/lazyvim-starter.commit") || die 'Missing LazyVim pin.'
+    work=$(mktemp -d)
+    lazyvim_prepare "$work/lazyvim" "$lazy_commit"
+    lazyvim_install "$work/lazyvim"
+    cp -- "$HOME/.config/nvim/lazy-lock.json" "$run/lazy-lock.json"
+    workflow_inventory "$run" after
+    printf '%s\n' "$LOG_FILE" > "$run/log-path"
+    touch "$run/complete"
+    # Keep the lock as a completion marker: this is an installer, not an updater.
+    log "Installation finished. Record: $run. Reboot manually and run acceptance tests."
+)
+
+workflow_update() (
+    local keeper='' work='' pin
+    [[ -f $(dirname "$LOG_FILE")/install.lock/run ]] || die 'Full installation record required.'
+    local run
+    run=$(cat "$(dirname "$LOG_FILE")/install.lock/run")
+    [[ $run == "$(dirname "$LOG_FILE")/install."* && -f $run/complete ]] || die 'Complete installation record required.'
+    [[ -t 0 ]] || die 'Run updates in an interactive terminal.'
+    pacman -Q brave-bin >/dev/null || die 'Expected Brave package missing.'
+    security_package_policy
+    sudo -v
+    (while sleep 30; do sudo -n -v || exit; done) &
+    keeper=$!
+    trap 'kill "$keeper" 2>/dev/null || true; wait "$keeper" 2>/dev/null || true; if [[ -n $work ]]; then rm -rf -- "$work"; fi; sudo -k >/dev/null 2>&1 || true' EXIT
+    trap 'exit 130' INT
+    trap 'exit 143' TERM
+    sudo -n pacman -Syu --noconfirm 2>&1 | tee -a "$LOG_FILE"
+    pin=$(read_reviewed_commit "$ROOT/sources/brave-bin.commit") || die 'Official updates applied; Brave pin missing. Review and update separately.'
+    brave_pin_current "$pin" || die 'Official updates applied; Brave pin is stale or unavailable. Review and publish a new pin promptly.'
+    work=$(mktemp -d)
+    brave_prepare "$work/brave" "$pin"
+    brave_install "$work/brave" 2>&1 | tee -a "$LOG_FILE"
+    log 'Official packages and reviewed Brave updated. Strata and LazyVim updates are separate; see docs/PHASE6.md. Reboot if required.'
+)

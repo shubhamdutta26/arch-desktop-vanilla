@@ -1,7 +1,7 @@
 # Arch Desktop
 
 Minimal, vanilla, modular, security-focused Arch Linux + Hyprland + Noctalia.
-Development status: **Phase 5**. This is not a complete desktop installer yet.
+Development status: **Phase 6**. Combined installer implemented for development testing; not a stable release.
 
 ## Target
 
@@ -14,7 +14,7 @@ No alternate greeter, locker, authentication agent, shell, bar or app launcher.
 No Kitty, brave-debloater, Brave Origin, custom themes or personal configuration.
 Essential dependencies may be pulled in by the selected packages.
 
-## Phase 5 usage
+## Phase 6 usage
 
 From this repository as an ordinary user:
 
@@ -29,9 +29,15 @@ bash install.sh --check
 systemd. It checks local prerequisites only and writes a private log in
 `${XDG_STATE_HOME:-$HOME/.local/state}/arch-desktop/` (mode 0700 directory, 0600 log).
 It does not use sudo, connect to the network, install packages, change services,
-or modify existing desktop configuration. `--install` deliberately fails.
+or modify existing desktop configuration.
 
-On a fresh Arch VM from a local TTY, `bash install.sh --install-desktop` installs
+On a fresh Arch VM from a local TTY, `bash install.sh --install` runs all stages
+with a private recovery record. Take a snapshot first; see [Phase 6](docs/PHASE6.md).
+`--update` upgrades official packages and a current reviewed Brave recipe on a
+completed installation; Strata/LazyVim updates remain separate. Signed release
+bootstrap scripts are provided but no release or trust key is published yet.
+
+For staged debugging only, `bash install.sh --install-desktop` installs
 the Phase 2 graphical foundation. It performs a full system upgrade, configures
 Noctalia and enables greetd for next boot; it does not reboot. See
 [Phase 2 acceptance and recovery](docs/PHASE2.md) before running.
@@ -60,8 +66,8 @@ GPU support and signature policy are not validated by the read-only `--check`.
 - No personal paths, keys, tokens, or private repository details in source.
 - Full-system upgrades only; never use `pacman -Sy` followed by selective installs.
 - Do not weaken package signature checks, browser sandboxing or sudo policies.
-- Future installer should download and verify an immutable release with a trusted
-  signing key before execution, rather than piping a moving remote branch to Bash.
+- Bootstrap verifies a versioned release using an independently trusted keyring;
+  never pipe a moving remote branch to Bash.
 - LUKS2 and Secure Boot are separate base-install decisions, not automated here.
 - Arch rolling-release package manifests alone do not ensure identical versions.
 

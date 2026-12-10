@@ -25,5 +25,4 @@ wl-clipboard
 udisks2
 # Phase 4: shared graphics/audio support; vendor drivers selected via sysfs.
 mesa
-libva-mesa-driver
 alsa-ucm-conf

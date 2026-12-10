@@ -23,5 +23,5 @@ strata_install() {
     install_new "$files/$id.svg" "$share/icons/hicolor/scalable/apps/$id.svg" 644
     install_new "$service" "$share/dbus-1/services/$id.FileManager1.service" 644
     update-desktop-database "$share/applications"
-    "$bin" --version
+    # Do not execute third-party binaries while the installer holds sudo authorization.
 }

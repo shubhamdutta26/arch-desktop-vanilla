@@ -40,6 +40,7 @@ phase3_guard() {
     [[ ! -e /etc/brave/policies/managed/arch-desktop.json && ! -L /etc/brave/policies/managed/arch-desktop.json ]] || die 'Existing managed Brave policy.'
 }
 phase3_install() (
+    local mode=${1:-standalone}
     local brave_commit lazy_commit work keeper='' hypr=$HOME/.config/hypr/hyprland.lua
     local -a packages
     [[ -t 0 && -z ${WAYLAND_DISPLAY:-} && -z ${DISPLAY:-} && ${XDG_SESSION_TYPE:-tty} == tty ]] || die 'Use a fresh Arch VM from a local text console.'
@@ -54,7 +55,7 @@ phase3_install() (
     render_hyprland /usr/share/hypr/hyprland.lua "$ROOT/config/hypr/integration.lua" "$work/hyprland.lua" || die 'Upstream template changed.'
     cmp -s "$hypr" "$work/hyprland.lua" || die 'Phase 2 Hyprland config differs; refusing to modify.'
     brave_prepare "$work/brave" "$brave_commit"
-    lazyvim_prepare "$work/lazyvim" "$lazy_commit"
+    if [[ $mode != defer-lazyvim ]]; then lazyvim_prepare "$work/lazyvim" "$lazy_commit"; fi
     sudo -v
     (while sleep 30; do sudo -n -v || exit; done) &
     keeper=$!
@@ -66,9 +67,9 @@ phase3_install() (
     kill "$keeper" 2>/dev/null || true
     wait "$keeper" 2>/dev/null || true
     keeper=''
-    sudo -k
+    if [[ $mode != defer-lazyvim ]]; then sudo -k; fi
     strata_install "$work/strata/files"
-    lazyvim_install "$work/lazyvim"
+    if [[ $mode != defer-lazyvim ]]; then lazyvim_install "$work/lazyvim"; fi
     xdg-mime default io.github.lgse.Strata.desktop inode/directory
     # xdg-settings can invoke desktop-specific helpers; direct MIME registration works from TTY.
     xdg-mime default brave-browser.desktop x-scheme-handler/http x-scheme-handler/https text/html

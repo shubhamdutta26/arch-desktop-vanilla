@@ -1,0 +1,124 @@
+# Phase 6 — installation workflow, reproducibility, updates and recovery
+
+Development only. Native Arch and hardware acceptance is not complete. Do not
+install on your existing workstation. Take a snapshot of a fresh x86-64 Arch
+VM with the standard kernel, working NetworkManager, a normal sudo user and
+local TTY. Do not use an SSH session. Use standard XDG paths. Existing phases'
+acceptance guides remain relevant. LUKS2/Secure Boot belong to base install.
+
+## Combined installation
+
+```bash
+bash tests/run.sh
+bash install.sh --plan
+bash install.sh --check
+bash install.sh --install
+sudo reboot
+```
+
+`--install` runs desktop, apps, integration, security, and finally LazyVim.
+The normal sudo timestamp is reused and refreshed during privileged stages;
+no sudoers changes. Under Arch's normal sudo timestamp policy initial sudo
+authentication should suffice, but a local custom policy can require another
+prompt or cause a noninteractive operation to fail. The installer invalidates
+its sudo timestamp before LazyVim plugin execution. No automatic reboot.
+The first boot and login are still manual.
+
+Before mutation the combined path checks existing configs/services, reviewed
+pins, official repository policy, the standard kernel and NetworkManager.
+It requires the reviewed Brave AUR revision to match current upstream HEAD;
+if outdated or unreachable, stop and have a maintainer review the new recipe.
+This is an upstream freshness guard, not proof that the recipe is vulnerability-free.
+
+Brave builds via a temporary non-login system account and a transient systemd
+service with no access to home directories, no new privileges and a mostly
+read-only filesystem. Build dependencies are installed from official repos;
+makepkg does not install dependencies itself. The reviewed PKGBUILD requires
+setting the sandbox setuid bit, so the service uses a temporary static UID,
+not DynamicUser (which forbids setuid creation). The account and state directory
+are removed on normal exit, including handled failure. Power loss may leave them
+behind; restore the snapshot. This is defense in depth, not a clean chroot or
+proof of safety; installing a package remains a privileged trust decision.
+Verify sandbox behavior on the VM.
+
+## Inventory and recovery
+
+Private state under `~/.local/state/arch-desktop/` records the package inventory
+before and after installation, the installer version and reviewed pins, the
+resulting LazyVim lockfile and the log location. A persistent `install.lock`
+prevents repeated/concurrent combined installs and points at the installation
+record. A `complete` file is written only after every stage succeeds. It is not
+an automatic rollback mechanism or a backup of your files. If anything fails,
+restore the pre-install VM snapshot, rather than deleting the lock or rerunning
+against a half-installed system. On real hardware take an independent verified
+backup before any installation; consult the prior phase recovery guides for
+local console access. Do not blindly downgrade Arch packages.
+
+## Updates
+
+From a trusted, reviewed installer checkout on a system successfully installed
+with `--install`:
+
+```bash
+bash install.sh --update
+```
+
+This performs a full official Arch upgrade, then checks that the Brave pin is
+current and builds/installs the reviewed recipe without a downgrade. If Brave
+review is stale/unavailable, official updates have already been applied and the
+command reports failure for Brave. Do not treat that as a complete security
+update. Maintainers must review new Brave recipes promptly and distribute
+updated signed releases. Do not reuse a stale pinned browser as a long-term plan.
+Review Arch news before upgrades and reboot for kernel/security updates as
+appropriate. Updates to Strata and LazyVim are not automated by this command;
+use their independently reviewed upstream update process and record revisions.
+No automatic unattended rolling system updates are enabled.
+
+## Reproducibility
+
+The source pins and version inventory enable auditing, not byte-identical
+reproduction. Arch repos remain rolling; Strata uses current signed stable
+metadata. The LazyVim starter is pinned, but its plugin graph and lazy.nvim
+bootstrap are moving until reviewed. The development installer records the
+created `lazy-lock.json`; maintainers can review its plugin revisions and add
+`sources/lazyvim-lock.json` to request LazyVim restore rather than sync. The
+lockfile alone does not pin lazy.nvim's initial bootstrap or every downloaded
+parser/tool. Native lock restore needs testing. Full lock enforcement,
+Strata release pinning and an Arch snapshot strategy are release blockers.
+
+## Signed development release mechanism
+
+Maintainer: choose a signing key independently (never store private keys in
+Git). Review the tree and create a committed tag matching VERSION. For example:
+
+```bash
+git tag -a v0.6.0-dev -m 'Phase 6 development test'
+bash scripts/sign-release.sh v0.6.0-dev YOUR_40_HEX_SIGNING_FINGERPRINT
+```
+
+Upload the resulting archive and detached signature from `build/` to the
+matching GitHub Release. Stable signing is deliberately blocked in this script
+until release acceptance. Do not publish development releases as stable.
+For consumers, distribute the public keyring and the bootstrap script through
+an independently trusted channel, and verify their provenance. The keyring
+must contain only trusted release keys. From a local trusted copy:
+
+```bash
+bash bootstrap.sh OWNER/REPO v0.6.0-dev /absolute/path/to/trusted-release-keyring.gpg
+```
+
+The bootstrap downloads the exact versioned release archive and detached
+signature over HTTPS, verifies with gpgv before extraction, checks VERSION and
+runs the combined installer. No remote script is piped to Bash. The public repo,
+release key, and independently trusted bootstrap distribution have not been
+created. A signed archive does not establish that code is safe or current.
+
+## Phase 7 acceptance blockers
+
+- Native Arch run of combined install, reboot, graphical login, Polkit, apps,
+  services, nftables and sandbox verification; confirm sudo prompt count.
+- Test transient build account and cleanup, upgrade and browser freshness guard.
+- Review and lock LazyVim bootstrap/plugins/tools and Strata release; confirm
+  package availability, recovery and release verification with real keys.
+- Test installer failure and snapshot restoration, then repeat clean install.
+- Test update path on a disposable installed VM, including stale Brave pin.

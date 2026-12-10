@@ -11,7 +11,14 @@ lazyvim_install() {
     [[ ! -e $config && ! -L $config ]] || die 'Existing Neovim config; refusing to overwrite.'
     cp -a -- "$work" "$config"
     # Default LazyVim bootstrap runs as the ordinary user, never root.
-    timeout 900 nvim --headless '+Lazy! sync' '+qa' </dev/null 2>&1 | tee -a "$LOG_FILE"
+    if [[ -s $ROOT/sources/lazyvim-lock.json ]]; then
+        install -m 600 -- "$ROOT/sources/lazyvim-lock.json" "$config/lazy-lock.json"
+        timeout 900 nvim --headless '+Lazy! restore' '+qa' </dev/null 2>&1 | tee -a "$LOG_FILE"
+        cmp -s "$ROOT/sources/lazyvim-lock.json" "$config/lazy-lock.json" || die 'LazyVim lock changed during restore.'
+    else
+        log 'Development bootstrap: plugin revisions are not yet reviewed or locked.'
+        timeout 900 nvim --headless '+Lazy! sync' '+qa' </dev/null 2>&1 | tee -a "$LOG_FILE"
+    fi
     [[ -s $config/lazy-lock.json && -d $HOME/.local/share/nvim/lazy/LazyVim ]] || die 'LazyVim bootstrap incomplete.'
     log 'LazyVim bootstrap produced a plugin lockfile; runtime health test still required.'
 }

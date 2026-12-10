@@ -12,18 +12,18 @@ fail() { printf 'FAIL: %s\n' "$1" >&2; exit 1; }
 expect_failure() {
     if "$@" >"$TMP/failure.out" 2>&1; then fail "unexpected success: $*"; fi
 }
-for script in install.sh modules/*.sh tests/*.sh; do bash -n "$script"; done
+for script in install.sh modules/*.sh scripts/*.sh tests/*.sh; do bash -n "$script"; done
 pass 'Bash syntax'
 if command -v shellcheck >/dev/null 2>&1; then
-    shellcheck -x install.sh modules/*.sh tests/*.sh
+    shellcheck -x install.sh modules/*.sh scripts/*.sh tests/*.sh
     pass 'ShellCheck'
 else
     printf 'SKIP: ShellCheck not installed\n'
 fi
 help_output=$(bash install.sh --help)
-grep -q 'Phase 5' <<< "$help_output"
+grep -q 'Phase 6' <<< "$help_output"
 pass 'help'
-[[ $(bash install.sh --version) == 0.5.0-dev ]]
+[[ $(bash install.sh --version) == 0.6.0-dev ]]
 pass 'version'
 bash install.sh --plan > "$TMP/plan.out"
 grep -q 'noctalia-greeter' "$TMP/plan.out"
@@ -38,9 +38,8 @@ expect_failure bash install.sh --unknown
 pass 'unknown argument rejected'
 expect_failure bash install.sh --plan --check
 pass 'multiple arguments rejected'
-expect_failure bash install.sh --install
-grep -q 'not implemented' "$TMP/failure.out"
-pass 'full installation unavailable'
+expect_failure bash install.sh --install --plan
+pass 'full installation cannot be combined with plan'
 expect_failure bash install.sh --install-desktop --plan
 pass 'mutating action cannot be combined with plan'
 mkdir "$TMP/manifests"
@@ -251,4 +250,33 @@ if grep -Eq '^[[:space:]]*flush ruleset' config/security/nftables.conf; then fai
 pass 'firewall default policy and IPv6 fixtures (static)'
 expect_failure bash install.sh --install-security --plan
 pass 'security install cannot be combined with plan'
+# shellcheck source=modules/workflow.sh
+source "$ROOT/modules/workflow.sh"
+(
+    phase2_install() { printf 'desktop\n'; }
+    phase3_install() { printf 'apps:%s\n' "$1"; }
+    phase4_install() { printf 'integration\n'; }
+    phase5_install() { printf 'security\n'; }
+    workflow_steps
+) > "$TMP/stages"
+printf 'desktop\napps:defer-lazyvim\nintegration\nsecurity\n' > "$TMP/expected-stages"
+cmp -s "$TMP/stages" "$TMP/expected-stages"
+pass 'combined workflow order and deferred plugin bootstrap'
+# shellcheck source=modules/brave.sh
+source "$ROOT/modules/brave.sh"
+# Fixture timeout replaces network calls; no actual AUR query.
+(
+    timeout() { printf '%s\trefs/heads/master\n' 1725f97a011005ba2b778484842cbaf4fc267f28; }
+    brave_pin_current 1725f97a011005ba2b778484842cbaf4fc267f28
+    expect_failure brave_pin_current 0000000000000000000000000000000000000000
+)
+pass 'current Brave revision enforcement'
+expect_failure bash install.sh --update --plan
+expect_failure bash scripts/bootstrap.sh invalid v0.6.0-dev /nonexistent
+expect_failure bash scripts/sign-release.sh v1.0.0 0123456789012345678901234567890123456789
+pass 'update argument and release signing guards'
+grep -Fq -- '--property=NoNewPrivileges=yes' modules/brave.sh
+grep -Fq -- '--property=ProtectHome=yes' modules/brave.sh
+if grep -Eq 'makepkg .*--syncdeps|makepkg .*--skip' modules/brave.sh; then fail 'unsafe makepkg flags'; fi
+pass 'Brave isolated build configuration (static)'
 printf '\n%d checks passed.\n' "$passed"

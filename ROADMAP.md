@@ -17,4 +17,4 @@ Phase 3 application modules are implemented; source review pins are recorded; na
 Phase 4 hardware and service modules implemented; native hardware and VM acceptance pending.
 
 Phase 5 security baseline implemented; native firewall and privilege audit acceptance pending.
-Phase 6 must address release trust, dependency locks, AUR build isolation, security updates and recovery.
+Phase 6 combined workflow, inventory, restricted Brave build, updates and development signing implemented. Native installation, update and recovery tests, full dependency locks and release trust setup remain open.
