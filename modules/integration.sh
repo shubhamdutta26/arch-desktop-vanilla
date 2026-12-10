@@ -1,0 +1,45 @@
+#!/usr/bin/env bash
+phase4_install() (
+    local work keeper='' hypr=$HOME/.config/hypr/hyprland.lua pkg
+    local -a desktop hardware base
+    [[ -t 0 && -z ${WAYLAND_DISPLAY:-} && -z ${DISPLAY:-} && ${XDG_SESSION_TYPE:-tty} == tty ]] || die 'Use a fresh Arch VM from a local text console before reboot.'
+    [[ ${XDG_CONFIG_HOME:-$HOME/.config} == "$HOME/.config" ]] || die 'Standard XDG config path required.'
+    [[ -f $hypr && ! -L $hypr && ! -L $HOME/.config && ! -L $HOME/.config/hypr ]] || die 'Expected Phase 3 Hyprland config.'
+    systemctl --user show-environment >/dev/null || die 'A working systemd user session is required.'
+    phase4_guard_services
+    systemctl is-active --quiet NetworkManager.service || die 'NetworkManager must already be running; configure networking during base Arch installation.'
+    pacman -Q linux >/dev/null 2>&1 || die 'The standard Arch linux kernel is required.'
+    for pkg in pulseaudio pipewire-media-session tuned tlp; do
+        if pacman -Q "$pkg" >/dev/null 2>&1; then die "Conflicting package: $pkg"; fi
+    done
+    # Do not overwrite existing driver setups, or silently substitute Nouveau for them.
+    for pkg in nvidia-open nvidia-open-dkms nvidia nvidia-dkms nvidia-utils nvidia-580xx-dkms nvidia-580xx-utils; do
+        if pacman -Q "$pkg" >/dev/null 2>&1; then die "Existing NVIDIA driver package: $pkg. Phase 4 supports a clean Mesa baseline only."; fi
+    done
+    work=$(mktemp -d)
+    trap 'if [[ -n $keeper ]]; then kill "$keeper" 2>/dev/null || true; wait "$keeper" 2>/dev/null || true; fi; rm -rf -- "$work"' EXIT
+    trap 'exit 130' INT
+    trap 'exit 143' TERM
+    render_hyprland /usr/share/hypr/hyprland.lua "$ROOT/config/hypr/integration.lua" "$work/expected.lua" || die 'Unexpected upstream Hyprland template.'
+    cat "$ROOT/config/hypr/applications.lua" >> "$work/expected.lua"
+    cp "$work/expected.lua" "$work/integrated.lua"
+    cat "$ROOT/config/hypr/services.lua" >> "$work/integrated.lua"
+    if ! cmp -s "$hypr" "$work/expected.lua" && ! cmp -s "$hypr" "$work/integrated.lua"; then die 'Existing Hyprland config differs from Phase 3/4; refusing to modify.'; fi
+    mapfile -t base < <(grep -vE '^(#|$)' "$ROOT/packages/base.txt")
+    mapfile -t desktop < <(grep -vE '^(#|$)' "$ROOT/packages/desktop.txt")
+    hardware_packages /sys/bus/pci/devices > "$work/hardware.txt" || die 'Hardware inspection failed.'
+    mapfile -t hardware < "$work/hardware.txt"
+    hardware_plan
+    sudo -v
+    (while sleep 30; do sudo -n -v || exit; done) &
+    keeper=$!
+    sudo -n pacman -Syu --needed --noconfirm -- "${base[@]}" "${desktop[@]}" "${hardware[@]}" 2>&1 | tee -a "$LOG_FILE"
+    # A rolling upgrade may change the template. Stop rather than silently regenerate it.
+    render_hyprland /usr/share/hypr/hyprland.lua "$ROOT/config/hypr/integration.lua" "$work/after.lua" || die 'Upstream Hyprland template changed during upgrade.'
+    cat "$ROOT/config/hypr/applications.lua" >> "$work/after.lua"
+    cmp -s "$work/expected.lua" "$work/after.lua" || die 'Upstream Hyprland template changed during upgrade; review before continuing.'
+    phase4_guard_services
+    phase4_enable_services 2>&1 | tee -a "$LOG_FILE"
+    install -m 600 "$work/integrated.lua" "$hypr"
+    log 'Phase 4 installed; services enabled for next boot, no network restart. Follow docs/PHASE4.md for acceptance.'
+)

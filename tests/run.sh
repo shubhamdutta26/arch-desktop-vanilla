@@ -21,9 +21,9 @@ else
     printf 'SKIP: ShellCheck not installed\n'
 fi
 help_output=$(bash install.sh --help)
-grep -q 'Phase 3' <<< "$help_output"
+grep -q 'Phase 4' <<< "$help_output"
 pass 'help'
-[[ $(bash install.sh --version) == 0.3.0-dev ]]
+[[ $(bash install.sh --version) == 0.4.0-dev ]]
 pass 'version'
 bash install.sh --plan > "$TMP/plan.out"
 grep -q 'noctalia-greeter' "$TMP/plan.out"
@@ -154,4 +154,54 @@ pass 'Brave policy values and security defaults'
 grep -Fq 'hl.bind("SUPER + E",' config/hypr/applications.lua
 grep -Fq 'hl.bind("SUPER + B",' config/hypr/applications.lua
 pass 'application keybindings'
+# shellcheck source=modules/hardware.sh
+source "$ROOT/modules/hardware.sh"
+mkdir -p "$TMP/pci"
+[[ $(hardware_packages "$TMP/pci") == vulkan-swrast ]]
+pass 'unknown GPU fallback'
+fixture_pci() {
+    mkdir -p "$TMP/pci/$1"
+    printf '%s\n' "$2" > "$TMP/pci/$1/vendor"
+    printf '%s\n' "$3" > "$TMP/pci/$1/class"
+}
+fixture_pci intel 0x8086 0x030000
+fixture_pci intel-audio 0x8086 0x040100
+fixture_pci amd 0x1002 0x030200
+fixture_pci amd2 0x1002 0x030000
+fixture_pci nvidia 0x10de 0x030000
+fixture_pci network 0x10de 0x020000
+fixture_pci vm 0x1af4 0x030000
+expected=$'vulkan-intel\nintel-media-driver\nvulkan-radeon\nvulkan-nouveau\nvulkan-swrast\nsof-firmware'
+[[ $(hardware_packages "$TMP/pci") == "$expected" ]]
+hardware_nvidia_present "$TMP/pci"
+rm -r "$TMP/pci/nvidia"
+if hardware_nvidia_present "$TMP/pci"; then fail 'non-GPU NVIDIA device matched'; fi
+pass 'hybrid GPU, VM, firmware and deduplication fixtures'
+expect_failure bash install.sh --install-integration --plan
+pass 'integration cannot be combined with plan'
+# shellcheck source=modules/services.sh
+source "$ROOT/modules/services.sh"
+# Use mock service manager; never modify actual system or user units.
+(
+    sudo() { printf '%s\n' "$*" >> "$TMP/service-calls"; }
+    # Successful verification in this fixture, with command capture.
+    systemctl() { printf '%s\n' "$*" >> "$TMP/service-calls"; return 0; }
+    phase4_enable_services
+)
+grep -Fxq -- '-n systemctl enable NetworkManager.service bluetooth.service' "$TMP/service-calls"
+grep -Fxq -- '--user enable pipewire.socket pipewire-pulse.socket wireplumber.service xdg-user-dirs.service' "$TMP/service-calls"
+if grep -Eq -- '--now|(^| )(start|restart|stop|disable)( |$)' "$TMP/service-calls"; then fail 'live service changed'; fi
+pass 'service enablement is deferred until reboot'
+(
+    systemctl() {
+        if [[ $* == 'is-active --quiet systemd-networkd.service' ]]; then return 0; fi
+        return 1
+    }
+    if (phase4_guard_services) >"$TMP/failure.out" 2>&1; then fail "conflicting service accepted"; fi
+)
+grep -q 'Conflicting service: systemd-networkd.service' "$TMP/failure.out"
+pass 'conflicting network manager rejected'
+grep -Fq 'dbus-update-activation-environment --systemd WAYLAND_DISPLAY XDG_CURRENT_DESKTOP' config/hypr/services.lua
+if grep -Fq -- '--all' config/hypr/services.lua; then fail 'unrestricted session environment import'; fi
+pass 'portal environment integration'
 printf '\n%d checks passed.\n' "$passed"

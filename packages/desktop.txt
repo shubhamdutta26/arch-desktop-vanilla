@@ -23,3 +23,7 @@ slurp
 wl-clipboard
 # Needed for graphical removable-storage operations; integration tested later.
 udisks2
+# Phase 4: shared graphics/audio support; vendor drivers selected via sysfs.
+mesa
+libva-mesa-driver
+alsa-ucm-conf

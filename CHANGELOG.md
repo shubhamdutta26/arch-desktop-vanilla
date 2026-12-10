@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.4.0-dev
+
+- Add PCI vendor graphics detection, Mesa/VA-API, Intel audio firmware and VM Vulkan fallback.
+- Enable selected system/user services without restarting the live network.
+- Add portal activation integration, fixture tests and acceptance guide.
+
 ## 0.3.0-dev
 
 - Add signed Strata installation, reviewed Brave AUR build and managed policies,

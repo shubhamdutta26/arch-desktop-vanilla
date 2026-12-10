@@ -12,4 +12,6 @@
 Phase 1 local validation passed. Phase 2 implements the partial desktop installer; fresh VM validation is pending.
 Do not mark a phase complete until its acceptance tests pass.
 
-Phase 3 application modules are implemented; source review pins, native installation and runtime acceptance remain pending.
+Phase 3 application modules are implemented; source review pins are recorded; native installation and runtime acceptance remain pending.
+
+Phase 4 hardware and service modules implemented; native hardware and VM acceptance pending.

@@ -23,3 +23,9 @@ Phase 3: https://github.com/lgse/strata/blob/main/data/update-keys.json
 - https://support.brave.app/hc/en-us/articles/360039248271-Group-Policy
 - https://github.com/archlinux/aur/blob/brave-bin/PKGBUILD
 - https://www.lazyvim.org/installation
+
+Phase 4: https://wiki.archlinux.org/title/Graphics_processing_unit
+- https://wiki.archlinux.org/title/NVIDIA
+- https://wiki.archlinux.org/title/PipeWire
+- https://wiki.archlinux.org/title/NetworkManager
+- https://wiki.hypr.land/hypr-ecosystem/user/xdg-desktop-portal-hyprland/
