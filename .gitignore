@@ -1,0 +1,11 @@
+*.log
+*.tar.gz
+*.zip
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.bak
+/build/
+/local/

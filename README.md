@@ -1,0 +1,60 @@
+# Arch Desktop
+
+Minimal, vanilla, modular, security-focused Arch Linux + Hyprland + Noctalia.
+Development status: **Phase 1**. This is not a complete desktop installer yet.
+
+## Target
+
+Arch x86_64, standard Linux kernel, Bash, Hyprland, Noctalia (including native
+bar, launcher, notifications, locking, logout, wallpaper and clipboard), greetd
+with Noctalia Greeter, Strata, Brave Stable with managed policies, Alacritty,
+Neovim/LazyVim, PipeWire/WirePlumber, NetworkManager, BlueZ, Polkit with Noctalia's
+native agent, Hyprland/GTK portals, grim/slurp, wl-clipboard, power-profiles-daemon.
+No alternate greeter, locker, authentication agent, shell, bar or app launcher.
+No Kitty, brave-debloater, Brave Origin, custom themes or personal configuration.
+Essential dependencies may be pulled in by the selected packages.
+
+## Phase 1 usage
+
+From this repository as an ordinary user:
+
+```bash
+bash tests/run.sh
+bash install.sh --plan
+bash install.sh --check
+```
+
+`--plan` validates and prints manifests on any suitable Bash Linux host.
+`--check` requires a booted x86_64 Arch installation with a normal user and
+systemd. It checks local prerequisites only and writes a private log in
+`${XDG_STATE_HOME:-$HOME/.local/state}/arch-desktop/` (mode 0700 directory, 0600 log).
+It does not use sudo, connect to the network, install packages, change services,
+or modify existing desktop configuration. `--install` deliberately fails.
+If Git/curl/sudo are missing, provision them during base installation or install
+missing prerequisites using a normal full upgrade (`pacman -Syu --needed`).
+Sudo authorization, actual internet access, storage capacity, package versions,
+GPU support and signature policy are not validated yet.
+
+## Design
+
+- Manifests contain package names only, one per line, comments begin with `#`.
+- Modules are functions sourced by the entry point, never run implicitly.
+- Future privileged operations must be narrow, explicit and fail closed.
+- Keep upstream configuration defaults except necessary integration/security.
+- No personal paths, keys, tokens, or private repository details in source.
+- Full-system upgrades only; never use `pacman -Sy` followed by selective installs.
+- Do not weaken package signature checks, browser sandboxing or sudo policies.
+- Future installer should download and verify an immutable release with a trusted
+  signing key before execution, rather than piping a moving remote branch to Bash.
+- LUKS2 and Secure Boot are separate base-install decisions, not automated here.
+- Arch rolling-release package manifests alone do not ensure identical versions.
+
+## Testing
+
+`bash tests/run.sh` performs Bash syntax checks, manifest validation tests, CLI
+failure-path tests, OS fixture tests and private log tests. ShellCheck runs if
+installed; GitHub Actions requires it. CI is not an Arch installation test.
+
+See [roadmap](ROADMAP.md), [sources](docs/SOURCES.md), and [changelog](CHANGELOG.md).
+A public repository and license have not been created or selected by this scaffold.
+Choose a license and review all files before publishing.

@@ -1,0 +1,8 @@
+# Bootable Arch, kernel, firmware, bootloader and user are assumed installed.
+# Bootstrap and session utilities; no package installation in Phase 1.
+sudo
+git
+curl
+ca-certificates
+xdg-utils
+xdg-user-dirs

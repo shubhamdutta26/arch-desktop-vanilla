@@ -1,0 +1,14 @@
+# Planned software sources
+
+- Arch packages: https://archlinux.org/packages/
+- Noctalia: https://docs.noctalia.dev/noctalia/getting-started/installation/
+- Noctalia Greeter: https://docs.noctalia.dev/greeter/installation/
+- Brave Stable: https://brave.com/linux/ (AUR recipe: https://aur.archlinux.org/packages/brave-bin)
+- Strata: https://github.com/lgse/strata (upstream release and signed manifest;
+  review release verification and noninteractive flags before implementing).
+- LazyVim: https://github.com/LazyVim/starter (pin reviewed commit and track plugin lockfile later).
+
+Package names are not version locks. No external installer is downloaded or
+executed in Phase 1. AUR and upstream software require explicit review and
+verification. Do not run unverified remote scripts as root. Record release
+identifiers, trusted verification keys and checksums in later phases.

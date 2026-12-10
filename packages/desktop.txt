@@ -1,0 +1,25 @@
+# Official repository target; review on Arch before applying.
+hyprland
+noctalia
+noctalia-greeter
+greetd
+alacritty
+neovim
+pipewire
+pipewire-audio
+pipewire-alsa
+pipewire-pulse
+wireplumber
+networkmanager
+bluez
+bluez-utils
+polkit
+xdg-desktop-portal
+xdg-desktop-portal-hyprland
+xdg-desktop-portal-gtk
+power-profiles-daemon
+grim
+slurp
+wl-clipboard
+# Needed for graphical removable-storage operations; integration tested later.
+udisks2

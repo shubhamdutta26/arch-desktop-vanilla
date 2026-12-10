@@ -1,0 +1,13 @@
+# Roadmap
+
+1. Repository structure, preflight, manifests, tests and CI definition.
+2. Vanilla Hyprland, Noctalia, greetd + Noctalia Greeter, native Polkit agent.
+3. Strata, Alacritty, Brave Stable policies, LazyVim.
+4. Hardware, audio, network, Bluetooth, portals, power and desktop integration.
+5. Security/privacy hardening: firewall, privileges, service audit, integrity.
+6. Reproducibility, updates, recovery and verified one-command release bootstrap.
+7. Fresh Arch VM and physical hardware testing.
+8. Public stable v1.0.0 release.
+
+Phase 1 is an executable preflight/plan, not a working desktop installer.
+Do not mark a phase complete until its acceptance tests pass.
