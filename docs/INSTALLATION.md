@@ -1,9 +1,9 @@
-# Phase 6 — installation workflow, reproducibility, updates and recovery
+# Installation, updates, reproducibility and recovery
 
-Development only. Native Arch and hardware acceptance is not complete. Do not
+Development only. Full native and hardware acceptance is not complete. Do not
 install on your existing workstation. Take a snapshot of a fresh x86-64 Arch
 VM with the standard kernel, working NetworkManager, a normal sudo user and
-local TTY. Do not use an SSH session. Use standard XDG paths. Existing phases'
+local TTY. Do not use an SSH session. Use standard XDG paths. The component
 acceptance guides remain relevant. LUKS2/Secure Boot belong to base install.
 
 ## Combined installation
@@ -51,7 +51,7 @@ record. A `complete` file is written only after every stage succeeds. It is not
 an automatic rollback mechanism or a backup of your files. If anything fails,
 restore the pre-install VM snapshot, rather than deleting the lock or rerunning
 against a half-installed system. On real hardware take an independent verified
-backup before any installation; consult the prior phase recovery guides for
+backup before any installation; consult the component recovery guides for
 local console access. Do not blindly downgrade Arch packages.
 
 ## Updates
@@ -92,7 +92,7 @@ Maintainer: choose a signing key independently (never store private keys in
 Git). Review the tree and create a committed tag matching VERSION. For example:
 
 ```bash
-git tag -a v0.6.1-dev -m 'Phase 6 development test'
+git tag -a v0.6.1-dev -m 'Development test release'
 bash scripts/sign-release.sh v0.6.1-dev YOUR_40_HEX_SIGNING_FINGERPRINT
 ```
 
@@ -113,7 +113,7 @@ runs the combined installer. No remote script is piped to Bash. The public repo,
 release key, and independently trusted bootstrap distribution have not been
 created. A signed archive does not establish that code is safe or current.
 
-## Phase 7 acceptance blockers
+## Release acceptance checklist
 
 - Native Arch run of combined install, reboot, graphical login, Polkit, apps,
   services, nftables and sandbox verification; confirm sudo prompt count.

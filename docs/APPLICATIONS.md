@@ -1,12 +1,12 @@
-# Phase 3 — applications (development only)
+# Applications: installation and acceptance
 
 Do not run mutating commands on a working desktop. Take a clean VM snapshot.
-Phase 2 and Phase 3 must run from a local TTY before the first graphical login.
+Desktop and application installation must run from a local TTY before the first graphical login.
 No desktop manager, authentication agent or locker is added. Alacritty is unchanged.
 
 ## Source review gate (maintainer, not end-user setup)
 
-The two pin files ship empty deliberately. A release maintainer must review the
+The two pin files contain recorded revisions. A release maintainer must review the
 actual commits and commit their full 40-character SHA values. Pinning an arbitrary
 latest revision without review is not a security check. Review all files in the
 AUR recipe (including wrapper, desktop entry and any install hooks), the upstream
@@ -46,16 +46,16 @@ bash install.sh --install-apps
 sudo reboot
 ```
 
-Phase 3 deliberately refuses to overwrite existing app configurations. On a
+Application installation deliberately refuses to overwrite existing app configurations. On a
 partial failure restore the VM snapshot rather than deleting files blindly.
-Standard XDG paths are required. Phase 3 uses a full pacman upgrade and build
+Standard XDG paths are required. Application installation uses a full pacman upgrade and build
 prerequisites (`base-devel`); some dependencies are substantial. No optional
 SMB, phone, RAW or file chooser replacement integrations are selected. Signed
 Strata stable archive is verified against a pinned upstream key; no checksum-only
 fallback. It is installed per-user, including its launcher and FileManager1
 service. No PATH change: launch from the application menu or `~/.local/bin/strata`.
 The browser retains its binaries, sandbox, Shields, updates and Safe Browsing.
-Sponsored new-tab content lacks a confirmed dedicated policy in this phase;
+Sponsored new-tab content lacks a confirmed dedicated policy in the current policy;
 check the new-tab settings manually. `brave://policy` will display managed status.
 
 ## Acceptance

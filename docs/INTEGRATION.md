@@ -1,7 +1,7 @@
-# Phase 4 — hardware and services
+# Hardware and services: installation and acceptance
 
-Use a fresh Arch x86_64 VM snapshot, not an existing workstation. Phase 4 runs
-from a local TTY after Phases 2 and 3, before the first reboot. The base system
+Use a fresh Arch x86_64 VM snapshot, not an existing workstation. Hardware and service integration runs
+from a local TTY after desktop and application installation, before the first reboot. The base system
 must use the standard `linux` kernel, firmware, and working NetworkManager
 networking (including a saved Wi-Fi connection if needed). Do not switch a live
 network manager with this installer. A conflicting active/enabled manager is
@@ -51,7 +51,7 @@ packaged backend selection remains unchanged. No custom audio or power tuning.
 - Test `grim -g "$(slurp)" /tmp/arch-desktop-screenshot.png` and clipboard.
 
 If installation fails, inspect the private log and restore the VM snapshot.
-No automatic rollback of package transactions is promised. Phase 4 may rerun
-before reboot on a clean, unchanged Phase 3/4 config; full project idempotence
-and one-command orchestration remain Phase 6 work. Live GPU, portals, audio,
+No automatic rollback of package transactions is promised. The integration component may rerun
+before reboot on a clean, unchanged application or integration config. The
+combined installer is available, but does not promise full idempotence. Live GPU, portals, audio,
 Bluetooth and graphical authentication testing remain pending.

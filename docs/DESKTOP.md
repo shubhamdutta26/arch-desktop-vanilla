@@ -1,11 +1,11 @@
-# Phase 2 acceptance test (fresh Arch VM only)
+# Graphical desktop: installation and acceptance
 
 1. Snapshot a booted x86_64 Arch VM with a normal sudo-capable user, network,
    systemd, appropriate graphics support and basic command-line prerequisites.
    Run from its local TTY, not the existing customized desktop.
 2. `bash tests/run.sh`, `bash install.sh --plan`, `bash install.sh --check`.
 3. `bash install.sh --install-desktop` (one initial sudo authentication).
-   This runs a full pacman upgrade and installs the six explicit Phase 2 packages
+   This runs a full pacman upgrade and installs the six explicit desktop packages
    plus dependencies. It does not install AUR software, enable networking or
    change network configuration, or set up firewall rules. Alacritty is early
    so the default terminal shortcut works. Existing unmanaged configs are refused.
@@ -22,7 +22,7 @@
    then retry and authenticate). If a prompt is not needed or not shown, inspect
    polkit logs and Noctalia settings; do not add permissive authorization rules.
 9. Check the default bar, notifications and wallpaper; audio, clipboard storage,
-   screenshot integration and additional hardware/services are later phases.
+   screenshot integration and additional hardware/services are configured by the application and integration components.
 
 No auto-reboot or live display-manager restart. The first run replaces only a
 stock unmodified greetd config, backing it up in `/var/backups/arch-desktop-greetd.*`.
@@ -38,6 +38,5 @@ journalctl -b -u greetd --no-pager
 ```
 
 Restore the original greetd config from the backup if needed, or revert VM snapshot.
-Do not run on the daily driver: this is a development-stage installer. The full
-release bootstrap, package version locking and supply-chain verification beyond
-pacman's configured signature policy remain later work.
+Do not run on the daily driver: this is a development-stage installer. See [installation and recovery](INSTALLATION.md) for the combined workflow,
+signed bootstrap mechanism and remaining reproducibility limitations.

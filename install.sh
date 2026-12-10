@@ -38,21 +38,21 @@ source "$ROOT/modules/security.sh"
 source "$ROOT/modules/workflow.sh"
 
 usage() {
+    printf 'Arch Desktop Installer (%s)\n' "$(cat "$ROOT/VERSION")"
     cat <<'HELP'
-Arch Desktop — Phase 6 (0.6.1-dev)
 Usage: bash install.sh [--check | --plan | --install | --update | --install-desktop | --install-apps | --install-integration | --install-security | --help | --version]
   --check    Validate manifests and local Arch prerequisites (default).
              Writes only a private user-state log; no sudo or network calls.
   --plan     Display planned components and validate manifests; no log.
-  --install-desktop  Install Phase 2 only, on a fresh Arch VM from a TTY.
-  --install-apps     Install Phase 3 after Phase 2, before reboot (review pins required).
-  --install-integration  Install Phase 4 after Phase 3, before reboot.
-  --install-security  Configure Phase 5 after Phase 4, before reboot.
+  --install-desktop  Install the graphical desktop only, on a fresh Arch system from a TTY.
+  --install-apps     Install applications after the desktop, before reboot (reviewed pins required).
+  --install-integration  Configure hardware and services after applications, before reboot.
+  --install-security  Configure security after hardware and services, before reboot.
   --update   Full Arch upgrade and current reviewed Brave recipe; installed systems only.
   --help     Show this help.
-  --version  Show development version.
-  --install  Run all stages on a fresh Arch VM from a local TTY.
-             Development only: take a VM snapshot before use.
+  --version  Show installer version.
+  --install  Run all components on a fresh Arch system from a local TTY.
+             Use a disposable test system or take a verified backup first.
 HELP
 }
 
@@ -61,14 +61,14 @@ main() {
     case "${1:---check}" in
         --help|-h) usage ;;
         --version) cat "$ROOT/VERSION" ;;
-        --plan) validate_manifests "$ROOT/packages"; show_plan "$ROOT/packages"; phase2_plan; phase3_plan; hardware_plan; security_plan; printf "\nPhase 6: combined installation, inventory and recovery record.\n" ;;
+        --plan) validate_manifests "$ROOT/packages"; show_plan "$ROOT/packages"; desktop_plan; apps_plan; hardware_plan; security_plan; printf "\nInstallation workflow: combined setup, inventory and recovery record.\n" ;;
         --check)
             (( EUID != 0 )) || die 'Run as your normal user, not root or sudo.'
             init_log
-            log 'Phase 6: checking local prerequisites only.'
+            log 'Arch Desktop Installer — checking local prerequisites.'
             validate_manifests "$ROOT/packages"
             preflight
-            log 'PASS: Phase 6 checks complete. No packages, configuration, or services changed.'
+            log 'PASS: All prerequisite checks passed. No packages, configuration, or services changed.'
             log "Log: $LOG_FILE"
             ;;
         --install-desktop)
@@ -78,7 +78,7 @@ main() {
             preflight
             log "Log: $LOG_FILE"
             security_package_policy
-            phase2_install
+            desktop_install
             ;;
         --install-apps)
             (( EUID != 0 )) || die 'Run as your normal user, not root or sudo.'
@@ -87,7 +87,7 @@ main() {
             preflight
             log "Log: $LOG_FILE"
             security_package_policy
-            phase3_install
+            apps_install
             ;;
         --install-integration)
             (( EUID != 0 )) || die 'Run as your normal user, not root or sudo.'
@@ -96,7 +96,7 @@ main() {
             preflight
             log "Log: $LOG_FILE"
             security_package_policy
-            phase4_install
+            integration_install
             ;;
         --install-security)
             (( EUID != 0 )) || die 'Run as your normal user, not root or sudo.'
@@ -104,7 +104,7 @@ main() {
             validate_manifests "$ROOT/packages"
             preflight
             log "Log: $LOG_FILE"
-            phase5_install
+            security_install
             ;;
         --update)
             (( EUID != 0 )) || die 'Run as your normal user, not root or sudo.'

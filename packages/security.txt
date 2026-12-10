@@ -1,2 +1,2 @@
-# Firewall package configured in Phase 5.
+# Firewall package configured by the security component.
 nftables

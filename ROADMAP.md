@@ -1,23 +1,18 @@
 # Roadmap
 
-1. Repository structure, preflight, manifests, tests and CI definition.
-2. Vanilla Hyprland, Noctalia, greetd + Noctalia Greeter, native Polkit agent.
-3. Strata, Alacritty, Brave Stable policies, LazyVim.
-4. Hardware, audio, network, Bluetooth, portals, power and desktop integration.
-5. Security/privacy hardening: firewall, privileges, service audit, integrity.
-6. Reproducibility, updates, recovery and verified one-command release bootstrap.
-7. Fresh Arch VM and physical hardware testing.
-8. Public stable v1.0.0 release.
+The modular installer, application setup, hardware integration, security baseline,
+combined installation and update workflow are implemented. A successful clean
+physical installation has been reported; detailed runtime acceptance results
+are not yet recorded.
 
-Phase 1 local validation passed. Phase 2 implements the partial desktop installer; fresh VM validation is pending.
-Do not mark a phase complete until its acceptance tests pass.
+## Remaining release checks
 
-Phase 3 application modules are implemented; source review pins are recorded; native installation and runtime acceptance remain pending.
+- [ ] Record the successful hardware install and post-reboot acceptance results.
+- [ ] Complete fresh VM, failure/recovery and update-path testing.
+- [ ] Verify graphics, audio, networking, Bluetooth, suspend and firewall behavior.
+- [ ] Review LazyVim bootstrap and plugin/tool locks, Strata release pinning and update strategy.
+- [ ] Define package reproducibility scope and verify release signing/bootstrap with trusted keys.
+- [ ] Approve the supported hardware scope and prepare a private stable release.
 
-Phase 4 hardware and service modules implemented; native hardware and VM acceptance pending.
-
-Phase 5 security baseline implemented; native firewall and privilege audit acceptance pending.
-Phase 6 combined workflow, inventory, restricted Brave build, updates and development signing implemented. Native installation, update and recovery tests, full dependency locks and release trust setup remain open.
-
-Phase 7 acceptance protocol and post-reboot smoke checks added. Native VM and
-physical hardware results are not yet recorded. Do not promote to stable.
+See [native acceptance](docs/ACCEPTANCE.md) and [installation and recovery](docs/INSTALLATION.md).
+Do not mark unchecked acceptance items complete or publish a stable release until verified.

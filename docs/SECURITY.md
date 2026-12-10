@@ -1,6 +1,6 @@
-# Phase 5 — security and privacy
+# Security and privacy: configuration and acceptance
 
-Clean x86_64 Arch VM only, from a local TTY after phases 2–4 and before reboot.
+Clean x86_64 Arch VM only, from a local TTY after desktop, applications and integration and before reboot.
 Take a VM snapshot before running any mutating command. Do not run this on an
 existing desktop, remote SSH session, router, container host or VPN gateway.
 
@@ -81,8 +81,8 @@ sysctl config does not immediately restore previous live values; reboot.
 ## Deferred
 
 LUKS2, Secure Boot, firmware trust and base installation are outside this
-installer. Signed release bootstrap, exact package snapshots, LazyVim plugin
-locks, isolated AUR builds, independent upstream binary authentication and a
-security update strategy remain Phase 6/release requirements. Current pinned
+installer. Signed development bootstrap and isolated Brave builds are implemented; exact
+package snapshots, reviewed LazyVim plugin locks, independent upstream binary
+authentication and a complete security update strategy remain release requirements. Current pinned
 Brave version is not an ongoing security update mechanism. No claim of a fully
 hardened or audited system is made by this baseline.

@@ -1,16 +1,16 @@
 #!/usr/bin/env bash
 # Refuse competing managers instead of breaking the live network or replacing user services.
-phase4_service_conflict() {
+service_conflict() {
     local unit=$1 state
     shift
     if systemctl "$@" is-active --quiet "$unit"; then return 0; fi
     state=$(systemctl "$@" is-enabled "$unit" 2>/dev/null) || true
     [[ $state == enabled || $state == enabled-runtime || $state == linked || $state == linked-runtime ]]
 }
-phase4_guard_services() {
+services_guard() {
     local unit
     for unit in systemd-networkd.service systemd-networkd.socket dhcpcd.service iwd.service connman.service tuned.service tlp.service; do
-        if phase4_service_conflict "$unit"; then
+        if service_conflict "$unit"; then
             die "Conflicting service: $unit. Use the documented clean NetworkManager baseline."
         fi
     done
@@ -25,12 +25,12 @@ phase4_guard_services() {
     units=$(systemctl list-unit-files --type=service --state=enabled,enabled-runtime --no-legend --plain) || die 'Cannot inspect enabled services.'
     if grep -Eq '^[[:space:]]*(dhcpcd|wpa_supplicant)@[^[:space:]]+\.service' <<< "$units"; then die 'Standalone per-interface network service enabled.'; fi
     for unit in pulseaudio.service pulseaudio.socket pipewire-media-session.service; do
-        if phase4_service_conflict "$unit" --user; then
+        if service_conflict "$unit" --user; then
             die "Conflicting user audio unit: $unit"
         fi
     done
 }
-phase4_enable_services() {
+services_enable() {
     sudo -n systemctl enable NetworkManager.service bluetooth.service
     systemctl --user enable pipewire.socket pipewire-pulse.socket wireplumber.service xdg-user-dirs.service
     local unit
