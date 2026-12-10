@@ -53,15 +53,18 @@ source "$ROOT/modules/preflight.sh"
 validate_manifests "$TMP/manifests" >/dev/null
 pass 'valid manifests'
 printf 'hyprland\n' >> "$TMP/manifests/aur.txt"
+# shellcheck disable=SC2016
 expect_failure bash -c 'source modules/common.sh; source modules/manifests.sh; validate_manifests "$1"' _ "$TMP/manifests"
 grep -q 'Duplicate package' "$TMP/failure.out"
 pass 'duplicate rejected'
 cp packages/aur.txt "$TMP/manifests/aur.txt"
 printf '%s\n' '--noconfirm' >> "$TMP/manifests/aur.txt"
+# shellcheck disable=SC2016
 expect_failure bash -c 'source modules/common.sh; source modules/manifests.sh; validate_manifests "$1"' _ "$TMP/manifests"
 grep -q 'Invalid package' "$TMP/failure.out"
 pass 'option injection rejected'
 rm "$TMP/manifests/aur.txt"
+# shellcheck disable=SC2016
 expect_failure bash -c 'source modules/common.sh; source modules/manifests.sh; validate_manifests "$1"' _ "$TMP/manifests"
 grep -q 'Missing manifest' "$TMP/failure.out"
 pass 'missing manifest rejected'
@@ -112,6 +115,7 @@ pass 'native agent, greeter and no autologin'
 phase2_guard_user "$HOME/.config" "$TMP/desktop-state"
 mkdir -p "$HOME/.config/hypr"
 printf 'personal config\n' > "$HOME/.config/hypr/hyprland.lua"
+# shellcheck disable=SC2016
 expect_failure bash -c 'ROOT=$1; source modules/common.sh; source modules/desktop.sh; phase2_guard_user "$HOME/.config" "$2"' _ "$ROOT" "$TMP/desktop-state"
 grep -q 'unmanaged Hyprland' "$TMP/failure.out"
 grep -Fxq 'personal config' "$HOME/.config/hypr/hyprland.lua"
@@ -134,6 +138,7 @@ printf 'expected\n' > "$TMP/new-source"
 install_new "$TMP/new-source" "$TMP/new-target" 600
 install_new "$TMP/new-source" "$TMP/new-target" 600
 printf 'modified\n' > "$TMP/new-target"
+# shellcheck disable=SC2016
 expect_failure bash -c 'source modules/common.sh; source modules/apps.sh; install_new "$1" "$2" 600' _ "$TMP/new-source" "$TMP/new-target"
 grep -Fxq modified "$TMP/new-target"
 pass 'unmanaged application file protected'
