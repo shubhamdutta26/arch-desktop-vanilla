@@ -1,0 +1,134 @@
+#!/usr/bin/env python3
+"""Disposable filesystem and mocked native validators; no live desktop writes."""
+import importlib.util
+import os
+from pathlib import Path
+import sys
+import tempfile
+import tomllib
+import unittest
+from unittest.mock import patch
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / 'scripts'))
+sys.dont_write_bytecode = True
+spec = importlib.util.spec_from_file_location('desktop_apply', ROOT / 'scripts/apply-desktop.py')
+app = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(app)
+
+
+class ApplyTests(unittest.TestCase):
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.temp.cleanup)
+        self.home = Path(self.temp.name)
+        self.put(app.HYPR + 'hyprland.lua', b'old entry\n')
+        self.put(app.HYPR + 'local.lua', b'-- local monitor\n')
+        self.put(app.HYPR + 'noctalia.lua', b'-- generated\n')
+        self.put(app.NOCT + 'config.toml', b'[theme]\nmode = "light"\n[custom]\nvalue = "private"\n')
+        self.put(app.OVERRIDE, b'[theme]\nmode = "light"\n[lockscreen]\nenabled = false\n[extra]\nvalue = [{id = 1}]\n')
+        self.put('.bashrc', b'# original\n', 0o644)
+        self.root = app.backup_root(self.home)
+
+    def put(self, relative, value, mode=0o600):
+        app.atomic_file(self.home / relative, (value, mode))
+
+    def read(self, relative):
+        return app.current(self.home, relative)
+
+    def test_merge_and_restore(self):
+        before = {name: self.read(name) for name in app.ALLOWED}
+        changes = app.build(self.home)
+        merged = tomllib.loads(changes[app.NOCT + 'config.toml'][0].decode())
+        profile = tomllib.loads((app.PROFILE / 'noctalia/config.toml').read_text())
+        self.assertEqual(merged['theme']['mode'], profile['theme']['mode'])
+        self.assertTrue(merged['lockscreen']['enabled'])
+        self.assertEqual(merged['custom']['value'], 'private')
+        self.assertEqual(tomllib.loads(changes[app.OVERRIDE][0].decode()), {'extra': {'value': [{'id': 1}]}})
+        self.assertEqual({n: self.read(n) for n in app.ALLOWED}, before)
+        app.transact(self.home, self.root, changes)
+        backups = list(self.root.glob('backup-*'))
+        self.assertEqual(len(backups), 1)
+        self.assertEqual(backups[0].stat().st_mode & 0o777, 0o700)
+        self.assertIn(b'starship init bash', self.read('.bashrc')[0])
+        self.assertEqual(self.read(app.HYPR + 'local.lua')[0], b'-- local monitor\n')
+        self.assertEqual(self.read(app.HYPR + 'noctalia.lua')[0], b'-- generated\n')
+        app.transact(self.home, self.root, app.build(self.home))
+        self.assertEqual(len(list(self.root.glob('backup-*'))), 1)
+        app.transact(self.home, self.root, app.load_snapshot(self.root, backups[0].name))
+        self.assertEqual({n: self.read(n) for n in app.ALLOWED}, before)
+        self.assertEqual(len(list(self.root.glob('backup-*'))), 2)
+
+    def test_failure_recovers(self):
+        changes = app.build(self.home)
+        before = {n: self.read(n) for n in changes}
+        original = app.atomic_file
+        def fail(path, entry):
+            if path == self.home / (app.HYPR + 'personal/appearance.lua') and entry is not None:
+                raise OSError('simulated write failure')
+            original(path, entry)
+        with patch.object(app, 'atomic_file', side_effect=fail):
+            with self.assertRaises(OSError):
+                app.transact(self.home, self.root, changes)
+        self.assertEqual({n: self.read(n) for n in changes}, before)
+        self.assertEqual(len(list(self.root.glob('backup-*'))), 1)
+
+    def test_validation_failure(self):
+        changes = app.build(self.home)
+        before = self.read(app.HYPR + 'hyprland.lua')
+        with patch.object(app.subprocess, 'run', return_value=app.subprocess.CompletedProcess([], 1, b'', b'')):
+            with self.assertRaises(ValueError):
+                app.validate(self.home, changes)
+        self.assertEqual(self.read(app.HYPR + 'hyprland.lua'), before)
+        self.assertFalse(list(self.root.glob('backup-*')))
+
+    def test_native_validation_staging(self):
+        changes = app.build(self.home)
+        def native(args, **kwargs):
+            if args[0] == 'noctalia':
+                root = Path(kwargs['env']['NOCTALIA_CONFIG_HOME'])
+                state = Path(kwargs['env']['NOCTALIA_STATE_HOME'])
+                self.assertTrue((root / 'noctalia/config.toml').is_file())
+                self.assertTrue((root / 'noctalia/arch-desktop.toml').is_file())
+                self.assertTrue((state / 'noctalia/settings.toml').is_file())
+            elif args[0] == 'Hyprland':
+                root = Path(args[-1]).parent
+                self.assertTrue((root / 'local.lua').is_file())
+                self.assertTrue((root / 'noctalia.lua').is_file())
+            return app.subprocess.CompletedProcess(args, 0, b'config ok', b'')
+        with patch.object(app.subprocess, 'run', side_effect=native):
+            app.validate(self.home, changes)
+
+    def test_symlink_and_additional_config_rejected(self):
+        path = self.home / (app.HYPR + 'personal')
+        path.symlink_to(self.home, target_is_directory=True)
+        # build prepares content; transact's preflight rejects all destinations before backup.
+        with self.assertRaises(ValueError):
+            app.transact(self.home, self.root, app.build(self.home))
+        path.unlink()
+        self.put(app.NOCT + 'other.toml', b'')
+        with self.assertRaises(ValueError):
+            app.build(self.home)
+
+    def test_prompt(self):
+        initial = (b'export FOO=bar\n', 0o644)
+        result = app.prompt_entry(initial)
+        self.assertEqual(app.prompt_entry(result), result)
+        self.assertEqual(result[1], initial[1])
+        self.assertTrue(result[0].startswith(initial[0]))
+        app.verify_bash(result)
+        manual = (b'eval "$(starship init bash)"\n', 0o600)
+        self.assertEqual(app.prompt_entry(manual), manual)
+        with self.assertRaises(ValueError):
+            app.prompt_entry((b'# >>> arch-desktop starship >>>\n', 0o600))
+
+    def test_bad_backup(self):
+        with self.assertRaises(ValueError):
+            app.load_snapshot(self.root, '../bad')
+        backup = app.snapshot(self.root, {'../../bad': None})
+        with self.assertRaises(ValueError):
+            app.load_snapshot(self.root, backup.name)
+
+
+if __name__ == '__main__':
+    unittest.main(verbosity=2)

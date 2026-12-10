@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Add portable desktop profile capture, validated offline restoration and private rollback backups.
+- Include less and Starship in the base manifest; initialize Starship in Bash without replacing user settings.
+
 - Replace development-stage labels with descriptive installer messages and documentation.
 - Retain legacy generated configuration markers for compatibility; no installation logic changes.
 

@@ -1,0 +1,163 @@
+# Personal desktop profile
+
+Baseline: Hyprland 0.57.2 and Noctalia 5.7.0, from the audited desktop.
+This optional profile is not applied by the base installer.
+
+- `hyprland/hyprland.lua`: entry point; loads portable modules, existing
+  installer integration, the generated theme, then optional local overrides.
+- `hyprland/personal/`: appearance, animations, layout, monitor fallback,
+  cursor environment, generic input, keybindings and window rules.
+- `noctalia/config.toml`: bar, widgets, palette, templates, clipboard,
+  lock screen and idle actions. The disabled custom lock-screen widget's
+  monitor-specific placement is not portable and is omitted.
+- `local.lua.example`: optional machine-specific monitor and device rules;
+  a live `hypr/local.lua` is not part of the tracked profile. The upstream
+  example mouse `epic-mouse-v1` is intentionally not applied everywhere.
+- `wallpapers/`: future portable assets. No wallpapers were captured.
+
+Installer integration is kept in `config/hypr/` and `config/noctalia/`;
+there is no duplicate source of truth. The stage helper assembles both.
+Noctalia owns `hypr/noctalia.lua` and regenerates it when the theme changes.
+The profile tolerates its absence on first login; generated colors take
+precedence over the portable fallback when present. Do not track that file.
+The template selections (including Kitty) are retained from the audit;
+Alacritty remains the configured terminal.
+
+Noctalia loads GUI overrides from its state directory (typically
+`~/.local/state/noctalia/settings.toml`) after the TOML configuration.
+The capture helper uses the native merged user configuration export, with
+credentials omitted, and copies only explicitly supported appearance fields.
+The restore helper removes conflicting managed keys from stale GUI overrides.
+No state files, user-specific paths or display placement are committed here.
+
+## Validate without applying
+
+From the repository root:
+
+```bash
+bash tests/test-desktop-profile.sh
+stage=$(bash scripts/stage-desktop-profile.sh)
+noctalia config validate "$stage/noctalia/config.toml"
+NOCTALIA_CONFIG_HOME="$stage" NOCTALIA_STATE_HOME="$stage/state" noctalia config validate
+```
+
+On a running test desktop, copy the generated theme into the staging tree
+only if present, and check the assembled Lua using the installed compositor:
+
+```bash
+if [[ -f ~/.config/hypr/noctalia.lua ]]; then
+    cp ~/.config/hypr/noctalia.lua "$stage/hypr/noctalia.lua"
+fi
+Hyprland --verify-config -c "$stage/hypr/hyprland.lua"
+```
+
+Repeat the verification without the staged generated theme to check first
+login behavior. Use the apply helper below for validated deployment and rollback; do not manually copy the staging tree.
+
+References: [Hyprland Lua configuration](https://wiki.hypr.land/0.57.0/configuring/core/),
+[Noctalia configuration](https://docs.noctalia.dev/noctalia/v5.7.0/configuration/),
+[Noctalia theme templates](https://docs.noctalia.dev/noctalia/v5.7.0/theming/app-theming/).
+
+## Capture personal preferences
+
+The current base install still uses a monolithic Hyprland entry point. Before
+the modular profile is deployed, capture Noctalia only:
+
+```bash
+bash scripts/capture-desktop.sh --noctalia-only
+bash scripts/capture-desktop.sh --noctalia-only --write
+git --no-pager diff -- profiles/personal/
+```
+
+After deployment, edit `~/.config/hypr/personal/*.lua` and change Noctalia
+preferences in its GUI. Preview and then write the portable profile:
+
+```bash
+bash scripts/capture-desktop.sh
+bash scripts/capture-desktop.sh --write
+git --no-pager diff -- profiles/personal/
+```
+
+Capture requires Python 3.11+ (standard library only) and Noctalia 5.7's
+`config export --credentials omit` and `config validate` commands. Export
+includes explicit GUI settings and user TOML; missing fields retain the
+tracked profile value. This is intentionally a limited allowlist: the default
+bar's layout and widgets, builtin theme/mode and template selections,
+control center and existing clock/network/Bluetooth/tray options. It does
+not capture new widget configuration, custom palettes, wallpaper assets,
+monitor-specific bars, plugins, credentials or runtime state. Security and
+idle settings remain as curated in the tracked profile. Custom theme sources
+are rejected rather than partially captured.
+
+Full capture requires the unchanged modular entry point and installer
+integration; it copies only the seven portable modules. The monitor
+fallback, `local.lua`, generated `noctalia.lua` and installer files are not
+captured. Put per-device rules and monitor settings in `local.lua`. Lua
+syntax is checked with `luac` when available. Native Hyprland verification
+of the staged result is still recommended before commit.
+
+Preview only reports changed file names; `--write` updates the repository
+files, not the desktop. No commit or push is automatic. Validation happens
+before writes, each file replacement is atomic, and Git provides the recovery
+point for the tracked profile. Always review the diff for private values
+(including command strings or paths in Lua); filtering is not a secret
+scanner. Do not capture from a machine whose desired settings are not yet
+reflected in Noctalia's export. No reboot is needed.
+
+## Apply and roll back
+
+The base installer installs Starship and initializes it in Bash, but does not
+apply the optional desktop profile. On an existing Arch system without Starship,
+install it with a full upgrade (do not rerun the base installer):
+
+```bash
+sudo pacman -Syu --needed starship
+```
+
+From the repository, preview the restore (native Hyprland and Noctalia validators
+run against temporary configuration; no live configuration is changed):
+
+```bash
+bash scripts/apply-desktop.sh
+```
+
+Capture any desired Noctalia GUI settings before restoring. Existing monolithic
+Hyprland changes are not automatically migrated: save them independently first.
+Log out of the desktop and switch to a local text console (Ctrl+Alt+F3), log in
+as your ordinary user and return to the repository. Do not use sudo:
+
+```bash
+bash scripts/apply-desktop.sh --apply
+```
+
+The script replaces only the listed managed Hyprland files, preserves
+`hypr/local.lua` and the generated `hypr/noctalia.lua`, overlays the profile's
+Noctalia values onto the existing user TOML, and removes only conflicting keys
+from GUI overrides (`settings.toml`). Unrelated settings remain, although TOML
+comments/formatting can change. Additional Noctalia TOML and custom includes
+require manual review. The script also adds a guarded Starship initialization to
+`.bashrc` if not already present. It leaves Noctalia's generated Starship theme
+alone. No package transaction, restart, reboot, commit or push is performed.
+
+Before modifying any files, the script saves changed originals and their modes,
+including records for previously absent files, in a private directory under
+`~/.local/state/arch-desktop/desktop-backups/`. Backups may contain private
+configuration: do not share or commit them. A file-write failure triggers an
+attempt to restore the original files automatically. Each file replacement is
+atomic; a sudden power failure is not a multi-file atomic transaction. Empty
+new directories can remain after rollback. Keep an independent backup as well.
+
+Return to the greeter (typically Ctrl+Alt+F1) and log in again. If the desktop
+fails, return to the TTY, ensure Hyprland and Noctalia have stopped, and run:
+
+```bash
+bash scripts/apply-desktop.sh --list-backups
+bash scripts/apply-desktop.sh --rollback backup-REPLACE_WITH_ID
+```
+
+Choose the ID printed by the original apply operation. Rollback saves another
+backup of the current files before restoring the selected snapshot; it does
+not uninstall Starship or undo other package changes. Generated theme files,
+wallpapers, greeter appearance and runtime state outside `settings.toml` are
+not rolled back. Re-login to regenerate the theme. Native acceptance testing
+on a disposable machine is required before using on a primary system.

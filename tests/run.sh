@@ -326,7 +326,7 @@ pass 'system backups: missing directory, reuse and unsafe paths'
 (
     sudo() { printf '%s\n' "$@"; }
     install_base_and_packages hyprland noctalia > "$TMP/base-transaction"
-    printf '%s\n' -n pacman -Syu --needed --noconfirm -- sudo git curl ca-certificates xdg-utils xdg-user-dirs hyprland noctalia > "$TMP/base-expected"
+    printf '%s\n' -n pacman -Syu --needed --noconfirm -- sudo git less starship curl ca-certificates xdg-utils xdg-user-dirs hyprland noctalia > "$TMP/base-expected"
     cmp -s "$TMP/base-transaction" "$TMP/base-expected"
     install_base_and_packages neovim > "$TMP/apps-transaction"
     grep -Fxq xdg-utils "$TMP/apps-transaction"

@@ -59,6 +59,7 @@ workflow_install() (
     lazyvim_install "$work/lazyvim"
     cp -- "$HOME/.config/nvim/lazy-lock.json" "$run/lazy-lock.json"
     verify_manifest_packages
+    python3 "$ROOT/scripts/desktop_prompt.py"
     workflow_inventory "$run" after
     printf '%s\n' "$LOG_FILE" > "$run/log-path"
     touch "$run/complete"

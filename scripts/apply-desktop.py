@@ -1,0 +1,333 @@
+#!/usr/bin/env python3
+"""Preview, apply, or roll back the personal desktop profile (local user only)."""
+import argparse
+import contextlib
+import datetime
+import fcntl
+import json
+import os
+from pathlib import Path
+import re
+import shutil
+import signal
+import subprocess
+import sys
+import tempfile
+import tomllib
+
+from desktop_prompt import atomic_file, prompt_entry, read_file, safe_path, verify_bash
+
+ROOT = Path(__file__).resolve().parents[1]
+PROFILE = ROOT / 'profiles/personal'
+HYPR = '.config/hypr/'
+NOCT = '.config/noctalia/'
+OVERRIDE = '.local/state/noctalia/settings.toml'
+BACKUPS = '.local/state/arch-desktop/desktop-backups'
+LUA = ('hyprland.lua', *('personal/' + name + '.lua' for name in
+       ('monitors', 'environment', 'appearance', 'animations', 'layout', 'input', 'keybindings', 'rules')),
+       *('arch-desktop/' + name + '.lua' for name in ('integration', 'applications', 'services')))
+ALLOWED = {*(HYPR + name for name in LUA), NOCT + 'config.toml',
+           NOCT + 'arch-desktop.toml', OVERRIDE, '.bashrc'}
+
+
+def check_environment():
+    if os.getuid() == 0:
+        raise ValueError('Run as your normal user, not sudo.')
+    home = Path.home()
+    if home.is_symlink() or not home.is_dir():
+        raise ValueError('Expected a regular home directory.')
+    for var, path in [('XDG_CONFIG_HOME', '.config'), ('XDG_STATE_HOME', '.local/state')]:
+        if os.environ.get(var) and Path(os.environ[var]) != home / path:
+            raise ValueError('Only standard XDG paths are supported.')
+    if any(os.environ.get(v) for v in ('NOCTALIA_CONFIG_HOME', 'NOCTALIA_STATE_HOME')):
+        raise ValueError('Custom Noctalia directories are not supported.')
+    return home
+
+
+def require_offline():
+    if (not sys.stdin.isatty() or any(os.environ.get(v) for v in
+            ('WAYLAND_DISPLAY', 'DISPLAY', 'HYPRLAND_INSTANCE_SIGNATURE', 'SSH_CONNECTION'))
+            or os.environ.get('XDG_SESSION_TYPE', 'tty') != 'tty'):
+        raise ValueError('Log out of the graphical desktop and use a local TTY.')
+    for name in ('Hyprland', 'hyprland', 'noctalia'):
+        result = subprocess.run(['pgrep', '-u', str(os.getuid()), '-x', name], stdout=subprocess.DEVNULL)
+        if result.returncode != 1:
+            raise ValueError(f'Process {name} is running or could not be checked. Log out first.')
+
+
+def current(home, relative):
+    return read_file(safe_path(home, relative))
+
+
+def toml_data(entry):
+    return tomllib.loads(entry[0].decode()) if entry else {}
+
+
+def quoted(value):
+    return json.dumps(value, ensure_ascii=False).replace('\x7f', '\\u007f')
+
+
+def value_string(value):
+    if isinstance(value, str):
+        return quoted(value)
+    if isinstance(value, bool):
+        return str(value).lower()
+    if isinstance(value, (int, float)):
+        return repr(value)
+    if isinstance(value, (datetime.date, datetime.time, datetime.datetime)):
+        return value.isoformat()
+    if isinstance(value, list):
+        return '[' + ', '.join(value_string(x) for x in value) + ']'
+    if isinstance(value, dict):
+        return '{ ' + ', '.join(quoted(k) + ' = ' + value_string(v) for k, v in value.items()) + ' }'
+    raise ValueError('Unsupported TOML value; no files changed.')
+
+
+def dump(data):
+    lines = ['# Merged by arch-desktop; unrelated local settings retained.']
+    def emit(node, keys):
+        fields = [(k, v) for k, v in node.items() if not isinstance(v, dict)]
+        if keys:
+            lines.extend(('', '[' + '.'.join(quoted(k) for k in keys) + ']'))
+        lines.extend(quoted(k) + ' = ' + value_string(v) for k, v in fields)
+        for key, child in node.items():
+            if isinstance(child, dict):
+                emit(child, (*keys, key))
+    emit(data, ())
+    text = '\n'.join(lines) + '\n'
+    if tomllib.loads(text) != data:
+        raise ValueError('TOML round-trip failed; no files changed.')
+    return text.encode()
+
+
+def overlay(old, new):
+    for key, value in new.items():
+        if isinstance(value, dict):
+            if not isinstance(old.get(key), dict):
+                old[key] = {}
+            overlay(old[key], value)
+        else:
+            old[key] = value
+    return old
+
+
+def prune(old, managed):
+    for key, value in managed.items():
+        if key not in old:
+            continue
+        if isinstance(value, dict) and isinstance(old[key], dict):
+            prune(old[key], value)
+            if not old[key]:
+                del old[key]
+        else:
+            del old[key]
+    return old
+
+
+def source(path):
+    entry = read_file(path)
+    if not entry or not entry[0].strip():
+        raise ValueError(f'Missing or empty profile source: {path}')
+    return entry[0]
+
+
+def build(home):
+    changes = {}
+    # Only known files are managed; generated theme and local.lua remain untouched.
+    for name in LUA:
+        src = ROOT / 'config/hypr' / Path(name).name if name.startswith('arch-desktop/') else PROFILE / 'hyprland' / name
+        changes[HYPR + name] = (source(src), 0o600)
+    config_dir = safe_path(home, '.config/noctalia')
+    if config_dir.exists():
+        for path in config_dir.glob('*.toml'):
+            if path.name not in ('config.toml', 'arch-desktop.toml'):
+                raise ValueError(f'Additional Noctalia TOML: {path}; review manually.')
+    personal = source(PROFILE / 'noctalia/config.toml')
+    integration = source(ROOT / 'config/noctalia/arch-desktop.toml')
+    old_config = current(home, NOCT + 'config.toml')
+    old_state = current(home, OVERRIDE)
+    old_data = toml_data(old_config)
+    state_data = toml_data(old_state)
+    old_integration = current(home, NOCT + 'arch-desktop.toml')
+    if old_integration and old_integration[0] != integration:
+        raise ValueError('Existing Noctalia installer integration differs; review manually.')
+    if 'include' in old_data or 'include' in state_data:
+        raise ValueError('Custom Noctalia includes require manual review.')
+    managed = overlay(tomllib.loads(personal.decode()), tomllib.loads(integration.decode()))
+    # Preserve unrelated machine-local settings, but explicitly apply profile
+    # and integration values. GUI overrides for these keys must not win.
+    merged = overlay(old_data, managed)
+    changes[NOCT + 'config.toml'] = (old_config[0] if old_config and merged == toml_data(old_config) else dump(merged), 0o600)
+    changes[NOCT + 'arch-desktop.toml'] = (integration, 0o600)
+    remaining = prune(state_data, managed)
+    if old_state is not None and remaining != toml_data(old_state):
+        changes[OVERRIDE] = (dump(remaining), 0o600) if remaining else None
+    changes['.bashrc'] = prompt_entry(current(home, '.bashrc'))
+    return changes
+
+
+def validate(home, changes):
+    with tempfile.TemporaryDirectory(prefix='arch-desktop-verify-') as tmp:
+        stage = Path(tmp)
+        for name, entry in changes.items():
+            if name.startswith(HYPR):
+                atomic_file(stage / 'hypr' / name[len(HYPR):], entry)
+            elif name.startswith(NOCT):
+                atomic_file(stage / 'noctalia' / name[len(NOCT):], entry)
+        state = changes.get(OVERRIDE, current(home, OVERRIDE))
+        if state:
+            atomic_file(stage / 'state/noctalia/settings.toml', state)
+        for name in ('local.lua', 'noctalia.lua'):
+            entry = current(home, HYPR + name)
+            if entry:
+                atomic_file(stage / 'hypr' / name, entry)
+        env = dict(os.environ, NOCTALIA_CONFIG_HOME=str(stage), NOCTALIA_STATE_HOME=str(stage / 'state'))
+        result = subprocess.run(['noctalia', 'config', 'validate'], env=env, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+        if result.returncode:
+            print((result.stdout + result.stderr).decode(errors='replace'), file=sys.stderr)
+            raise ValueError('Staged merged Noctalia configuration failed validation; review diagnostics locally.')
+        result = subprocess.run(['Hyprland', '--verify-config', '-c', str(stage / 'hypr/hyprland.lua')],
+                                stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+        if result.returncode or b'config ok' not in result.stdout.lower():
+            print(result.stdout.decode(errors='replace'), file=sys.stderr)
+            raise ValueError('Staged Hyprland configuration failed validation; review diagnostics locally.')
+        verify_bash(changes['.bashrc'])
+
+
+def backup_root(home):
+    root = safe_path(home, BACKUPS)
+    root.mkdir(mode=0o700, parents=True, exist_ok=True)
+    if not root.is_dir() or root.stat().st_mode & 0o077:
+        raise ValueError('Backup directory must be private (0700).')
+    return root
+
+
+@contextlib.contextmanager
+def lock(home):
+    root = backup_root(home)
+    path = safe_path(home, BACKUPS + '/lock')
+    fd = os.open(path, os.O_CREAT | os.O_RDWR | os.O_NOFOLLOW, 0o600)
+    try:
+        fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        yield root
+    finally:
+        os.close(fd)
+
+
+def snapshot(root, entries):
+    backup = Path(tempfile.mkdtemp(prefix='backup-', dir=root))
+    meta = {}
+    for i, (name, entry) in enumerate(entries.items()):
+        if entry is None:
+            meta[name] = None
+        else:
+            content, mode = entry
+            filename = f'{i}.bin'
+            atomic_file(backup / filename, (content, 0o600))
+            meta[name] = {'file': filename, 'mode': mode}
+    atomic_file(backup / 'manifest.json', (json.dumps(meta, indent=2).encode(), 0o600))
+    return backup
+
+
+def load_snapshot(root, ident):
+    if not re.fullmatch(r'backup-[a-zA-Z0-9_-]+', ident):
+        raise ValueError('Use a backup ID from --list-backups.')
+    directory = root / ident
+    if directory.is_symlink() or not directory.is_dir():
+        raise ValueError('Backup not found or unsafe.')
+    meta = json.loads(source(directory / 'manifest.json'))
+    if not isinstance(meta, dict) or not meta or not set(meta) <= ALLOWED:
+        raise ValueError('Invalid backup manifest.')
+    entries = {}
+    for name, item in meta.items():
+        if item is None:
+            entries[name] = None
+        else:
+            filename, mode = item['file'], item['mode']
+            if not re.fullmatch(r'[0-9]+\.bin', filename) or type(mode) is not int or not 0 <= mode <= 0o777:
+                raise ValueError('Invalid backup file or mode.')
+            entry = read_file(directory / filename)
+            if entry is None:
+                raise ValueError('Backup data missing.')
+            entries[name] = (entry[0], mode)
+    return entries
+
+
+def transact(home, root, changes):
+    before = {name: current(home, name) for name in changes}
+    changes = {name: entry for name, entry in changes.items() if entry != before[name]}
+    if not changes:
+        print('No changes required.')
+        return
+    original = {name: before[name] for name in changes}
+    backup = snapshot(root, original)
+    print(f'Backup: {backup}\nRollback ID: {backup.name}', flush=True)
+    attempted = []
+    try:
+        for name, entry in changes.items():
+            attempted.append(name)
+            atomic_file(safe_path(home, name), entry)
+    except BaseException:
+        errors = []
+        for name in reversed(attempted):
+            try:
+                atomic_file(safe_path(home, name), original[name])
+            except (OSError, ValueError):
+                errors.append(name)
+        if errors:
+            print(f'Automatic recovery incomplete; use backup {backup.name}: {errors}', file=sys.stderr)
+        else:
+            print('Automatic file rollback completed.', file=sys.stderr)
+        raise
+    print(f'{len(changes)} files updated. Log in again to load the desktop.')
+
+
+def interrupted(signum, frame):
+    raise InterruptedError(f'Interrupted by signal {signum}')
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    actions = parser.add_mutually_exclusive_group()
+    actions.add_argument('--apply', action='store_true', help='apply the validated profile after logout')
+    actions.add_argument('--rollback', metavar='BACKUP_ID', help='restore previous file contents after logout')
+    actions.add_argument('--list-backups', action='store_true')
+    args = parser.parse_args()
+    os.umask(0o077)
+    signal.signal(signal.SIGTERM, interrupted)
+    signal.signal(signal.SIGINT, interrupted)
+    try:
+        home = check_environment()
+        if args.list_backups:
+            root = safe_path(home, BACKUPS)
+            if root.is_dir():
+                for item in sorted(root.glob('backup-*'), key=lambda p: p.stat().st_mtime, reverse=True):
+                    if not item.is_symlink() and (item / 'manifest.json').is_file():
+                        print(item.name)
+            return 0
+        if args.apply or args.rollback:
+            require_offline()
+            with lock(home) as root:
+                if args.rollback:
+                    changes = load_snapshot(root, args.rollback)
+                else:
+                    if not shutil.which('starship'):
+                        raise ValueError('Starship missing. Install with sudo pacman -Syu --needed starship first.')
+                    changes = build(home)
+                    validate(home, changes)
+                transact(home, root, changes)
+        else:
+            changes = build(home)
+            validate(home, changes)
+            changed = [name for name, entry in changes.items() if current(home, name) != entry]
+            for name in changed:
+                print(f'WOULD UPDATE: {name}')
+            print(f'{len(changed)} file(s) would change. No live files changed.')
+        return 0
+    except (OSError, ValueError, KeyError, TypeError, subprocess.CalledProcessError) as exc:
+        print(f'Desktop operation failed: {exc}', file=sys.stderr)
+        return 1
+
+
+if __name__ == '__main__':
+    sys.exit(main())

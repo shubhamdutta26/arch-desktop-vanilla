@@ -8,10 +8,11 @@ Status: **v0.6.1-dev**. Clean installation on physical hardware reported success
 Arch x86_64, standard Linux kernel, Bash, Hyprland, Noctalia (including native
 bar, launcher, notifications, locking, logout, wallpaper and clipboard), greetd
 with Noctalia Greeter, Strata, Brave Stable with managed policies, Alacritty,
-Neovim/LazyVim, PipeWire/WirePlumber, NetworkManager, BlueZ, Polkit with Noctalia's
+Neovim/LazyVim, Starship (Bash prompt), PipeWire/WirePlumber, NetworkManager, BlueZ, Polkit with Noctalia's
 native agent, Hyprland/GTK portals, grim/slurp, wl-clipboard, power-profiles-daemon.
 No alternate greeter, locker, authentication agent, shell, bar or app launcher.
-No Kitty, brave-debloater, Brave Origin, custom themes or personal configuration.
+No Kitty, brave-debloater or Brave Origin in the base install. An optional
+[personal desktop profile](profiles/personal/README.md) is maintained separately.
 Essential dependencies may be pulled in by the selected packages.
 
 ## Quick start
@@ -82,6 +83,12 @@ and verification are still pending.
   never pipe a moving remote branch to Bash.
 - LUKS2 and Secure Boot are separate base-install decisions, not automated here.
 - Arch rolling-release package manifests alone do not ensure identical versions.
+
+## Personal desktop profile
+
+See [profile capture, restoration and rollback](profiles/personal/README.md). The base
+installer does not apply this profile. Preview with `bash scripts/apply-desktop.sh`;
+apply from a local TTY after logging out with `bash scripts/apply-desktop.sh --apply`.
 
 ## Testing
 

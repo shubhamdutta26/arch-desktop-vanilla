@@ -7,6 +7,8 @@ are not yet recorded.
 
 ## Remaining release checks
 
+- [ ] Verify personal desktop profile restoration, rollback and Starship on native Arch.
+
 - [ ] Record the successful hardware install and post-reboot acceptance results.
 - [ ] Complete fresh VM, failure/recovery and update-path testing.
 - [ ] Verify graphics, audio, networking, Bluetooth, suspend and firewall behavior.
