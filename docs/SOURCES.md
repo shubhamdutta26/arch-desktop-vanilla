@@ -12,3 +12,9 @@ Package names are not version locks. No external installer is downloaded or
 executed in Phase 1. AUR and upstream software require explicit review and
 verification. Do not run unverified remote scripts as root. Record release
 identifiers, trusted verification keys and checksums in later phases.
+
+Phase 2 references: https://docs.noctalia.dev/noctalia/v5.7.0/compositor-settings/hyprland/
+- https://docs.noctalia.dev/noctalia/v5.7.0/configuration/general/
+- https://docs.noctalia.dev/noctalia/v5.7.0/configuration/
+- https://docs.noctalia.dev/greeter/installation/
+- https://github.com/hyprwm/Hyprland/blob/v0.57.2/example/hyprland.lua

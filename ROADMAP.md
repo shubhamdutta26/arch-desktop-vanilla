@@ -9,5 +9,5 @@
 7. Fresh Arch VM and physical hardware testing.
 8. Public stable v1.0.0 release.
 
-Phase 1 is an executable preflight/plan, not a working desktop installer.
+Phase 1 local validation passed. Phase 2 implements the partial desktop installer; fresh VM validation is pending.
 Do not mark a phase complete until its acceptance tests pass.

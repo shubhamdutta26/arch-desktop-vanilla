@@ -20,9 +20,9 @@ if command -v shellcheck >/dev/null 2>&1; then
 else
     printf 'SKIP: ShellCheck not installed\n'
 fi
-bash install.sh --help | grep -q 'Phase 1'
+bash install.sh --help | grep -q 'Phase 2'
 pass 'help'
-[[ $(bash install.sh --version) == 0.1.0-dev ]]
+[[ $(bash install.sh --version) == 0.2.0-dev ]]
 pass 'version'
 bash install.sh --plan > "$TMP/plan.out"
 grep -q 'noctalia-greeter' "$TMP/plan.out"
@@ -39,7 +39,9 @@ expect_failure bash install.sh --plan --check
 pass 'multiple arguments rejected'
 expect_failure bash install.sh --install
 grep -q 'not implemented' "$TMP/failure.out"
-pass 'installation unavailable'
+pass 'full installation unavailable'
+expect_failure bash install.sh --install-desktop --plan
+pass 'mutating action cannot be combined with plan'
 mkdir "$TMP/manifests"
 cp packages/*.txt "$TMP/manifests/"
 # shellcheck source=modules/common.sh
@@ -88,4 +90,30 @@ elif ! is_arch /etc/os-release; then
     grep -q 'Arch Linux installation is required' "$TMP/failure.out"
     pass 'non-Arch check rejected'
 fi
+# shellcheck source=modules/hyprland.sh
+source "$ROOT/modules/hyprland.sh"
+# shellcheck source=modules/desktop.sh
+source "$ROOT/modules/desktop.sh"
+render_hyprland tests/fixtures/hyprland.lua config/hypr/integration.lua "$TMP/hyprland.lua"
+grep -Fq 'local terminal = "alacritty"' "$TMP/hyprland.lua"
+grep -Fq 'noctalia msg panel-toggle session' "$TMP/hyprland.lua"
+grep -Fq 'noctalia msg panel-toggle launcher' "$TMP/hyprland.lua"
+grep -Fq 'hl.exec_cmd("noctalia")' "$TMP/hyprland.lua"
+grep -Fq 'gaps_in = 5' "$TMP/hyprland.lua"
+if grep -Eq 'kitty|dolphin|hyprlauncher|hyprshutdown' "$TMP/hyprland.lua"; then fail 'alternate app retained'; fi
+pass 'upstream default config integration'
+expect_failure render_hyprland /dev/null config/hypr/integration.lua "$TMP/invalid.lua"
+pass 'unexpected upstream template rejected'
+grep -Fxq 'polkit_agent = true' config/noctalia/arch-desktop.toml
+grep -Fxq 'setup_wizard_enabled = false' config/noctalia/arch-desktop.toml
+grep -Fxq 'command = "/usr/bin/noctalia-greeter-session"' config/greetd/config.toml
+if grep -q 'initial_session' config/greetd/config.toml; then fail 'autologin configured'; fi
+pass 'native agent, greeter and no autologin'
+phase2_guard_user "$HOME/.config" "$TMP/desktop-state"
+mkdir -p "$HOME/.config/hypr"
+printf 'personal config\n' > "$HOME/.config/hypr/hyprland.lua"
+expect_failure bash -c 'ROOT=$1; source modules/common.sh; source modules/desktop.sh; phase2_guard_user "$HOME/.config" "$2"' _ "$ROOT" "$TMP/desktop-state"
+grep -q 'unmanaged Hyprland' "$TMP/failure.out"
+grep -Fxq 'personal config' "$HOME/.config/hypr/hyprland.lua"
+pass 'existing unmanaged config protected'
 printf '\n%d checks passed.\n' "$passed"

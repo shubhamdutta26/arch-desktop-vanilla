@@ -20,5 +20,5 @@ preflight() {
         fi
     done
     (( failed == 0 )) || die 'Install missing prerequisites before continuing.'
-    log 'INFO: Sudo authorization, connectivity, free space, package availability, and hardware drivers are not verified in this phase.'
+    log 'INFO: Sudo authorization, connectivity, free space, package availability, and hardware drivers are not verified by --check.'
 }

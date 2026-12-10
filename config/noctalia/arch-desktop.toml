@@ -1,0 +1,4 @@
+# Only integration settings; leave appearance and other defaults upstream.
+[shell]
+polkit_agent = true
+setup_wizard_enabled = false

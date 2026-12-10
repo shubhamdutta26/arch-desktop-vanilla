@@ -1,0 +1,7 @@
+# arch-desktop: phase 2
+[terminal]
+vt = 1
+
+[default_session]
+command = "/usr/bin/noctalia-greeter-session"
+user = "greeter"

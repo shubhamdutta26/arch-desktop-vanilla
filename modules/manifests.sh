@@ -30,6 +30,6 @@ show_plan() {
         done < "$directory/$name.txt"
     done
     printf '\n[upstream components — not executed]\n  Strata (lgse/strata)\n  LazyVim (LazyVim/starter)\n'
-    printf '\n[Noctalia integrations — not configured]\n  Greeter, native Polkit agent, bar, notifications, launcher, lock, logout, wallpaper, clipboard\n'
-    printf '\nPhase 1 only. No packages or services were changed.\n'
+    printf '\n[Noctalia integrations — Phase 2]\n  Greeter, native Polkit agent, bar, notifications, launcher, lock, logout, wallpaper, clipboard\n'
+    printf '\nPlan only. No packages or services were changed.\n'
 }

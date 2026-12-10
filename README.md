@@ -1,7 +1,7 @@
 # Arch Desktop
 
 Minimal, vanilla, modular, security-focused Arch Linux + Hyprland + Noctalia.
-Development status: **Phase 1**. This is not a complete desktop installer yet.
+Development status: **Phase 2**. This is not a complete desktop installer yet.
 
 ## Target
 
@@ -14,7 +14,7 @@ No alternate greeter, locker, authentication agent, shell, bar or app launcher.
 No Kitty, brave-debloater, Brave Origin, custom themes or personal configuration.
 Essential dependencies may be pulled in by the selected packages.
 
-## Phase 1 usage
+## Phase 2 usage
 
 From this repository as an ordinary user:
 
@@ -30,6 +30,11 @@ systemd. It checks local prerequisites only and writes a private log in
 `${XDG_STATE_HOME:-$HOME/.local/state}/arch-desktop/` (mode 0700 directory, 0600 log).
 It does not use sudo, connect to the network, install packages, change services,
 or modify existing desktop configuration. `--install` deliberately fails.
+
+On a fresh Arch VM from a local TTY, `bash install.sh --install-desktop` installs
+the Phase 2 graphical foundation. It performs a full system upgrade, configures
+Noctalia and enables greetd for next boot; it does not reboot. See
+[Phase 2 acceptance and recovery](docs/PHASE2.md) before running.
 If Git/curl/sudo are missing, provision them during base installation or install
 missing prerequisites using a normal full upgrade (`pacman -Syu --needed`).
 Sudo authorization, actual internet access, storage capacity, package versions,
