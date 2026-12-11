@@ -2,21 +2,21 @@
 
 ["bar"."default"]
 "auto_hide" = false
-"background_opacity" = 0.95
+"background_opacity" = 0.96
 "border_width" = 1.0
 "capsule" = false
-"center" = ["clock"]
-"end" = ["tray", "network", "bluetooth", "volume", "brightness", "battery", "notifications", "control-center", "session"]
-"margin_edge" = 6
-"margin_ends" = 8
-"padding" = 10
+"center" = ["caffeine", "nightlight", "notifications", "clock"]
+"end" = ["tray", "network", "bluetooth", "volume", "brightness", "battery", "session"]
+"margin_edge" = 8
+"margin_ends" = 10
+"padding" = 12
 "position" = "top"
 "radius" = 0
 "reserve_space" = true
-"start" = ["launcher", "workspaces", "active_window"]
-"thickness" = 36
-"widget_spacing" = 8
-"capsule_radius" = 4.0
+"start" = ["workspaces"]
+"thickness" = 34
+"widget_spacing" = 6
+"capsule_radius" = 6.0
 
 ["control_center"]
 "show_session_button" = true
@@ -96,6 +96,7 @@
 "peek" = true
 
 ["widget"."clock"]
+"anchor" = true
 "format" = "{:%a, %b %d · %-I:%M %p}"
 "tooltip_format" = "{:%A, %B %d, %Y}"
 
@@ -108,9 +109,24 @@
 
 ["widget"."workspaces"]
 "style" = "regular"
-"capsule_radius" = 4.0
+"capsule_radius" = 6.0
 "active_pill_size" = 1.0
 "inactive_pill_size" = 1.0
 
 ["widget"."active_window"]
-"capsule_radius" = 4.0
+"capsule_radius" = 6.0
+"max_length" = 180
+"title_scroll" = "on_hover"
+
+["widget"."volume"]
+"show_label" = false
+
+["widget"."battery"]
+"show_label" = false
+
+["widget"."notifications"]
+"hide_when_no_unread" = false
+
+["widget"."notifications"."actions"]
+"left" = "notification-dnd-toggle"
+"right" = "panel-toggle control-center notifications"

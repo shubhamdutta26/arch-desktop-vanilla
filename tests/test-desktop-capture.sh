@@ -20,6 +20,12 @@ p = root / 'profiles/personal/noctalia/config.toml'
 data = tomllib.loads(p.read_text())
 data['bar']['default'].update(thickness=36, position='top')
 data['theme']['mode'] = 'dark'
+# Exercise migration from a profile without the new portable title settings.
+for key in ('max_length', 'title_scroll'):
+    data['widget']['active_window'].pop(key, None)
+# Exercise migration from profiles without icon-only label preferences.
+for widget in ('volume', 'battery'):
+    data['widget'].pop(widget, None)
 p.write_bytes(module['dump'](data))
 PYFIXTURE
 original=$TMP/original.toml
@@ -42,8 +48,14 @@ capsule_radius = 3
 [widget.workspaces]
 active_pill_size = 1.5
 capsule_radius = "auto"
+[widget.volume]
+show_label = true
+[widget.battery]
+show_label = false
 [widget.active_window]
 capsule_radius = 3
+max_length = 210
+title_scroll = "none"
 [theme]
 builtin = "Catppuccin"
 mode = "light"
@@ -86,7 +98,11 @@ assert p['theme']['mode'] == 'light'
 assert p['bar']['default']['capsule_radius'] == 3.0
 assert p['widget']['workspaces']['active_pill_size'] == 1.5
 assert p['widget']['workspaces']['capsule_radius'] == 'auto'
+assert p['widget']['volume']['show_label'] is True
+assert p['widget']['battery']['show_label'] is False
 assert p['widget']['active_window']['capsule_radius'] == 3.0
+assert p['widget']['active_window']['max_length'] == 210
+assert p['widget']['active_window']['title_scroll'] == 'none'
 assert p['shell']['corner_radius_scale'] == 0.5
 assert p['shell']['animation'] == {'enabled': False, 'speed': 0.8}
 assert p['shell']['screenshot']['format'] == 'webp'

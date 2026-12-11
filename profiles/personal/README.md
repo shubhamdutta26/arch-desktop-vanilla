@@ -94,7 +94,7 @@ includes explicit GUI settings and user TOML; missing fields retain the
 tracked profile value. This is intentionally a limited allowlist: the default
 bar's layout and widgets, builtin theme/mode and template selections,
 control center, clock/network/Bluetooth/tray options, corner radii, workspace
-pill sizes, and screenshot output preferences. Screenshot output is always
+pill sizes, active-window title length and scrolling, and screenshot output preferences. Screenshot output is always
 portable: `~/Pictures/Screenshots`; local absolute paths and external screenshot
 commands are not captured. New supported fields are seeded with defaults for
 older profiles and written to the tracked profile by capture. It does
@@ -124,6 +124,23 @@ See the complete [personal keybinding reference](../../docs/KEYBINDINGS.md)
 for active shortcuts, terminal-specific behavior, and deferred features.
 The personal profile loads shared integrations before replacing their default
 bindings. The vanilla keymap is unchanged.
+
+## Top bar (Phase 3.1)
+
+The initial personal design uses a floating 34 logical-pixel top bar with square
+corners, 8 px edge inset, 10 px end inset, 12 px padding, 6 px widget
+spacing and 96% opacity. The left lane shows workspaces only; the clock remains centered. The right
+lane retains the existing tray filters, status icons and session menu, but
+omits the control-center owl. Battery and volume show icons without numeric
+labels. The launcher and control center remain available via Super+Space
+and Super+Ctrl+O. Colors follow the existing palette. No fonts, global shell rounding,
+window animations, monitor rules, shortcuts or vanilla defaults change.
+
+After applying, check the bar on the smallest and largest displays, icon-only volume and battery,
+workspace indicators, tray drawer, remaining widgets, fullscreen behavior,
+monitor hotplug and the lid-open/close regression tests. Confirm that no
+widget overlaps the clock and that tiled windows reserve the bar area.
+Adjust using Noctalia Settings and capture only after successful testing.
 
 ## Screenshots and appearance
 

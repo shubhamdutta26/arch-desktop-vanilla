@@ -15,6 +15,12 @@ import tomllib
 p = pathlib.Path(sys.argv[1])
 c = tomllib.loads((p / 'noctalia/config.toml').read_text())
 assert 'position' in c['bar']['default']
+# Native quick-toggle prototype: clock anchor and clickable DND.
+assert c['bar']['default']['center'] == ['caffeine', 'nightlight', 'notifications', 'clock']
+assert 'notifications' not in c['bar']['default']['end']
+assert c['widget']['clock']['anchor'] is True
+assert c['widget']['notifications']['actions']['left'] == 'notification-dnd-toggle'
+assert c['widget']['notifications']['actions']['right'] == 'panel-toggle control-center notifications'
 assert c['theme']['source'] == 'builtin'
 assert c['lockscreen']['enabled'] and c['lockscreen']['lock_before_suspend']
 assert c['idle']['behavior']['lock']['enabled']

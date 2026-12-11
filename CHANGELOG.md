@@ -2,6 +2,8 @@
 
 ## 0.7.0-dev
 
+- Refine the personal Noctalia top bar with floating square-corner geometry, compact spacing and a minimal widget layout: workspaces only on the left, centered clock, icon-only volume and battery, and no launcher, active-window or control-center buttons. Preserve shortcuts, theme and animations; extend portable capture for widget label preferences. Native visual acceptance pending.
+
 - Reduce lid-state polling interval to 500 ms and suppress the Hyprland logo and splash in the personal profile, using a neutral dark fallback while wallpaper surfaces are absent. Retain monitor rules, last-display safety, verifier guard and tested animations.
 
 - Refine personal shell transitions with 1.2× Noctalia animation speed and 200/150 ms compositor layer fades; capture and restore the two portable shell animation preferences. Preserve window, scratchpad and workspace animations.
