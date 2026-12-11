@@ -2,6 +2,44 @@
 
 ## 0.7.0-dev
 
+- Reduce lid-state polling interval to 500 ms and suppress the Hyprland logo and splash in the personal profile, using a neutral dark fallback while wallpaper surfaces are absent. Retain monitor rules, last-display safety, verifier guard and tested animations.
+
+- Refine personal shell transitions with 1.2× Noctalia animation speed and 200/150 ms compositor layer fades; capture and restore the two portable shell animation preferences. Preserve window, scratchpad and workspace animations.
+
+- Animate normal workspace changes with matched 300 ms horizontal slides and cubic easing; retain independent dropdown scratchpad and window animations.
+
+- Refine personal window opening/closing with restrained 90% scale and synchronized fades (300/200 ms); shorten border focus transitions to 200 ms while preserving floating, scratchpad, workspace and layer behavior.
+
+- Center personal floating windows at 70% of the active monitor dimensions on Super+T; add smooth geometry and top-origin scratchpad animations without changing layout or monitor management.
+
+- Skip runtime lid timer registration during explicit Hyprland configuration verification, including the desktop apply helper; preserve normal lid behavior and strict validation.
+
+- Add bounded cursor zoom and runtime monitor-scale cycling for simple horizontal display arrangements; leave layout cycling deferred.
+
+- Add automatic personal-profile laptop lid display management with a last-display safety fallback; preserve external monitor rules and logind suspend policy.
+
+- Add personal monitor-only window/workspace movement and focus cycling. Keep layout cycling, scaling and zoom deferred; preserve Super+T and global workspace IDs.
+
+- Consolidate the personal keymap reference and audit expanded workspace chords, modifier-order collisions and deferred shortcuts; preserve all tested runtime bindings.
+
+- Add personal calculator and activity panel shortcuts using existing Noctalia providers; no additional app dependencies.
+
+- Add personal appearance shortcuts for theme settings, wallpapers, per-window opacity, bar visibility, gap toggling and caffeine. Disable the failed notification default-action shortcut while retaining history and DND.
+
+- Add native Noctalia screenshot aliases, annotation, color picker and notification shortcuts to the personal profile; preserve notification history and existing screenshot preferences. Prioritize history on Super+comma, move default-action invocation to Super+Ctrl+comma, and retire the duplicate history shortcut.
+
+- Replace personal hardware/media key dependencies with native Noctalia IPC, including fine adjustments and media-player cycling.
+
+- Add focused-app clipboard shortcuts with Alacritty-safe copy/paste and native Noctalia history.
+
+- Add eight personal Noctalia Control Center shortcuts for system panels; preserve existing window controls.
+
+- Add personal keyboard resizing and native tabbed groups; move scratchpad insertion to Super+Alt+S.
+
+- Extend the personal keymap with native fullscreen, directional swaps, window cycling and monitor-relative workspace navigation. Retain global workspace IDs.
+
+- Migrate personal keymap essentials to Omarchy-style shortcuts; retain vanilla bindings and existing workspace/media controls.
+
 - Add Strata user PATH setup, GVFS SMB/MTP backends and RealtimeKit; preserve signed installation.
 - Automatically configure the native Strata file chooser after sudo authorization is released, preserving existing portal backends.
 - Seed the Noctalia theme and stable signed Strata update checks on fresh installs; retain existing Strata settings.

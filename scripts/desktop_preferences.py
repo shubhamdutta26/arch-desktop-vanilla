@@ -12,6 +12,7 @@ SCREENSHOT_SETTING = '~/' + SCREENSHOT_DIR
 EXTRA = {
     'bar.default': {'capsule_radius': 4.0},
     'shell': {'corner_radius_scale': 0.0},
+    'shell.animation': {'enabled': True, 'speed': 1.2},
     'widget.workspaces': {'style': 'regular', 'capsule_radius': 4.0,
                           'active_pill_size': 1.0, 'inactive_pill_size': 1.0},
     'widget.active_window': {'capsule_radius': 4.0},

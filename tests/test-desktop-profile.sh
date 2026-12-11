@@ -19,21 +19,276 @@ assert c['theme']['source'] == 'builtin'
 assert c['lockscreen']['enabled'] and c['lockscreen']['lock_before_suspend']
 assert c['idle']['behavior']['lock']['enabled']
 assert c['shell']['polkit_agent']
+assert type(c['shell']['animation']['enabled']) is bool
+assert type(c['shell']['animation']['speed']) is float and c['shell']['animation']['speed'] > 0
 assert c['lockscreen_widgets']['widget_order'] == []
 assert 'widget' not in c['lockscreen_widgets']
 assert not c['lockscreen_widgets']['enabled']
 assert 'eDP-1' not in (p / 'noctalia/config.toml').read_text()
 assert 'epic-mouse-v1' not in (p / 'hypr/personal/input.lua').read_text()
+# Noctalia owns the desktop background; avoid mascot/splash flashes on hotplug.
+layout = (p / 'hypr/personal/layout.lua').read_text()
+assert 'disable_hyprland_logo   = true' in layout
+assert 'disable_splash_rendering = true' in layout
+assert 'background_color = "rgb(111111)"' in layout
+assert 'force_default_wallpaper = -1' not in layout
 # Regression: screenshot shortcut must not also trigger the scratchpad move.
 import re
 binds = (p / 'hypr/personal/keybindings.lua').read_text()
-keys = re.findall(r'hl\.bind\(\s*(mainMod\s*\.\.\s*)?"([^"]+)"', binds)
+keys = re.findall(r'^\s*hl\.bind\(\s*(mainMod\s*\.\.\s*)?"([^"]+)"', binds, re.M)
 normalized = [('SUPER' if mod else '') + key for mod, key in keys]
 normalized = [re.sub(r'\s+', '', key).upper() for key in normalized]
-assert normalized.count('SUPER+SHIFT+S') == 1, 'duplicate or missing scratchpad shortcut'
-assert 'special:magic' in binds
-for key in ('PRINT', 'SHIFT+PRINT', 'CTRL+PRINT'):
-    assert normalized.count(key) == 1, f'duplicate or missing screenshot shortcut: {key}'
+# Shared modules load before personal overrides; every shared bind is retired.
+entry = (p / 'hypr/hyprland.lua').read_text()
+for module in ('integration', 'applications'):
+    assert entry.index(f'require("arch-desktop.{module}")') < entry.index('require("personal.keybindings")')
+shared = []
+for module in ('integration', 'applications', 'services'):
+    shared.extend(re.findall(r'hl\.bind\(\s*"([^"]+)"', (p / f'hypr/arch-desktop/{module}.lua').read_text()))
+removed = re.findall(r'hl\.unbind\(\s*"([^"]+)"', binds)
+assert sorted(shared) == sorted(removed), 'shared shortcuts must be explicitly retired'
+assert binds.rindex('hl.unbind(') < binds.index('hl.bind(')
+assert len(normalized) == len(set(normalized)), 'duplicate personal shortcuts'
+# Audit all registered chords, including the 30 generated numeric workspace
+# bindings. Modifier ordering and keysym case must not hide duplicates.
+def canonical_chord(chord):
+    parts = [part.strip().upper() for part in chord.split('+')]
+    assert all(parts), chord
+    mods, key = parts[:-1], parts[-1]
+    assert len(mods) == len(set(mods)), chord
+    assert set(mods) <= {'SUPER', 'CTRL', 'ALT', 'SHIFT'}, chord
+    return '+'.join(sorted(mods) + [key])
+
+expanded = []
+for line in binds.splitlines():
+    if not line.lstrip().startswith('hl.bind('):
+        continue
+    match = re.match(r'\s*hl\.bind\(\s*(mainMod\s*\.\.\s*)?"([^"]+)"(\s*\.\.\s*key)?\s*,', line)
+    assert match, f'unrecognized binding expression: {line}'
+    prefix, chord, loop_key = match.groups()
+    chord = ('SUPER' if prefix else '') + chord
+    if loop_key:
+        assert 'for i = 1, 10 do' in binds and 'local key = i % 10' in binds
+        expanded.extend(canonical_chord(chord + str(i % 10)) for i in range(1, 11))
+    else:
+        expanded.append(canonical_chord(chord))
+from collections import Counter
+collisions = [key for key, count in Counter(expanded).items() if count > 1]
+assert not collisions, f'duplicate expanded personal shortcuts: {collisions}'
+for digit in range(10):
+    for modifiers in ('SUPER', 'SUPER+SHIFT', 'SUPER+SHIFT+ALT'):
+        assert canonical_chord(f'{modifiers}+{digit}') in expanded
+# Shared bindings are registered first and explicitly removed; audit the final
+# effective set as well, using the same modifier normalization.
+shared_keys = [canonical_chord(key) for key in shared]
+assert len(shared_keys) == len(set(shared_keys)), 'duplicate shared shortcuts'
+assert set(shared_keys) == {canonical_chord(key) for key in removed}
+for key in ('SUPER+L', 'SUPER+ALT+L',
+            'SUPER+CTRL+COMMA', 'SUPER+SHIFT+ALT+COMMA'):
+    assert canonical_chord(key) not in expanded, f'deferred binding active: {key}'
+# Phase 2.2c.1: monitor-only bindings; exact dispatchers and all ten chords.
+monitor_actions = {
+    'CTRL+ALT+TAB': 'hl.dsp.focus({ monitor = "+1" })',
+    'CTRL+ALT+SHIFT+TAB': 'hl.dsp.focus({ monitor = "-1" })',
+}
+for direction, short in zip(('LEFT', 'RIGHT', 'UP', 'DOWN'), 'lrud'):
+    monitor_actions[f'SUPER+CTRL+SHIFT+{direction}'] = f'hl.dsp.window.move({{ monitor = "{short}", follow = true }})'
+    monitor_actions[f'SUPER+ALT+SHIFT+{direction}'] = f'hl.dsp.workspace.move({{ monitor = "{short}" }})'
+for key, action in monitor_actions.items():
+    assert expanded.count(canonical_chord(key)) == 1, key
+    assert any(key == re.sub(r'\s+', '', ('SUPER' if m.group(1) else '') + m.group(2)).upper()
+               and action in line for line in binds.splitlines()
+               if (m := re.match(r'hl\.bind\(\s*(mainMod\s*\.\.\s*)?"([^"]+)"', line))), f'wrong monitor action for {key}'
+for key in ('SUPER+CTRL+Z', 'SUPER+CTRL+ALT+Z', 'SUPER+SLASH', 'SUPER+ALT+SLASH'):
+    assert expanded.count(canonical_chord(key)) == 1, key
+print(f'PASS: {len(expanded)} expanded personal chords; no modifier-order collisions')
+
+essential = {
+    'SUPER+SPACE': 'noctalia msg panel-toggle launcher',
+    'SUPER+ESCAPE': 'noctalia msg panel-toggle session',
+    'SUPER+CTRL+L': 'noctalia msg session lock',
+    'SUPER+RETURN': 'alacritty',
+    'SUPER+SHIFT+RETURN': 'brave',
+    'SUPER+SHIFT+B': 'brave',
+    'SUPER+SHIFT+ALT+B': 'brave --incognito',
+    'SUPER+SHIFT+F': 'xdg-open',
+    'SUPER+SHIFT+N': 'alacritty -e nvim',
+    'SUPER+W': 'hl.dsp.window.close()',
+    'SUPER+Q': 'hl.dsp.window.close()',
+    'SUPER+T': 'function()',
+}
+for key, action in essential.items():
+    assert normalized.count(key) == 1, f'missing or duplicate {key}'
+    assert any(key == re.sub(r'\s+', '', m.group(1)).upper() and action in line
+               for line in binds.splitlines()
+               if (m := re.match(r'hl\.bind\("([^"]+)"', line))), f'wrong action for {key}'
+for key in ('SUPER+L', 'SUPER+B', 'SUPER+E', 'SUPER+M', 'SUPER+R'):
+    assert key not in normalized, f'old shortcut remains: {key}'
+# Phase 2.3: verify each panel opens without changing hardware state.
+panels = {
+    'SUPER+CTRL+A': 'audio',
+    'SUPER+CTRL+B': 'bluetooth',
+    'SUPER+CTRL+N': 'network',
+    'SUPER+CTRL+D': 'monitor',
+    'SUPER+CTRL+P': 'power',
+    'SUPER+CTRL+ALT+D': 'calendar',
+    'SUPER+CTRL+O': '',
+    'SUPER+CTRL+H': 'system',
+}
+for key, tab in panels.items():
+    assert normalized.count(key) == 1, f'missing or duplicate {key}'
+    command = "noctalia msg panel-toggle control-center" + (" " + tab if tab else "")
+    assert any(key == re.sub(r'\s+', '', m.group(1)).upper()
+               and f'hl.dsp.exec_cmd("{command}")' in line
+               for line in binds.splitlines()
+               if (m := re.match(r'hl\.bind\("([^"]+)"', line))), f'wrong panel for {key}'
+
+# Phase 2.4: single focused-app clipboard dispatch, terminal-safe mapping.
+for key in ('A', 'C', 'X', 'V'):
+    assert normalized.count('SUPER+' + key) == 1
+    assert f'hl.bind("SUPER + {key}", clipboard_shortcut("{key}"))' in binds
+assert normalized.count('SUPER+CTRL+V') == 1
+assert 'hl.bind("SUPER + CTRL + V", hl.dsp.exec_cmd("noctalia msg panel-toggle clipboard"))' in binds
+assert 'local window = hl.get_active_window()' in binds
+assert 'if not window then return end' in binds
+assert 'if terminal and (key == "A" or key == "X") then return end' in binds
+assert 'terminal and "CTRL + SHIFT" or "CTRL"' in binds
+assert 'hl.dispatch(hl.dsp.send_shortcut({ mods = mods, key = key }))' in binds
+assert c['shell']['clipboard_enabled'] is True
+
+# Phase 2.5: verify exact Noctalia commands, lock behavior and repeat flags.
+media = {
+    'XF86AudioRaiseVolume': ('volume-up 5%', True),
+    'XF86AudioLowerVolume': ('volume-down 5%', True),
+    'ALT + XF86AudioRaiseVolume': ('volume-up 1%', True),
+    'ALT + XF86AudioLowerVolume': ('volume-down 1%', True),
+    'XF86AudioMute': ('volume-mute', False),
+    'XF86AudioMicMute': ('mic-mute', False),
+    'XF86MonBrightnessUp': ('brightness-up current 5%', True),
+    'XF86MonBrightnessDown': ('brightness-down current 5%', True),
+    'ALT + XF86MonBrightnessUp': ('brightness-up current 1%', True),
+    'ALT + XF86MonBrightnessDown': ('brightness-down current 1%', True),
+    'SHIFT + XF86MonBrightnessUp': ('brightness-set current 100%', False),
+    'SHIFT + XF86MonBrightnessDown': ('brightness-set current 5%', False),
+    'XF86AudioNext': ('media next', False),
+    'XF86AudioPause': ('media pause', False),
+    'XF86AudioPlay': ('media toggle', False),
+    'XF86AudioPrev': ('media previous', False),
+    'ALT + XF86AudioPlay': ('media next', False),
+    'ALT + SHIFT + XF86AudioPlay': ('media previous', False),
+    'SHIFT + XF86AudioPlay': ('media next-player', False),
+}
+for key, (command, repeat) in media.items():
+    canonical = re.sub(r'\s+', '', key).upper()
+    assert normalized.count(canonical) == 1, f'missing or duplicate {key}'
+    flags = 'locked = true, repeating = true' if repeat else 'locked = true'
+    assert f'hl.bind("{key}", hl.dsp.exec_cmd("noctalia msg {command}"), {{ {flags} }})' in binds, key
+assert not re.search(r'\b(?:brightnessctl|playerctl|wpctl)\b', binds)
+
+# Phase 2.2a: check new native dispatchers and preserve existing controls.
+window_actions = {
+    'SUPER+F': 'hl.dsp.window.fullscreen({ mode = "fullscreen"',
+    'SUPER+CTRL+F': 'hl.dsp.window.fullscreen_state({ internal = 0, client = 2',
+    'ALT+TAB': 'hl.dsp.window.cycle_next({ next = true })',
+    'ALT+SHIFT+TAB': 'hl.dsp.window.cycle_next({ next = false })',
+    'SUPER+TAB': 'workspace = "m+1"',
+    'SUPER+SHIFT+TAB': 'workspace = "m-1"',
+    'SUPER+CTRL+TAB': 'workspace = "previous_per_monitor"',
+    'SUPER+MOUSE_DOWN': 'workspace = "m+1"',
+    'SUPER+MOUSE_UP': 'workspace = "m-1"',
+}
+for direction in ('left', 'right', 'up', 'down'):
+    window_actions['SUPER+' + direction.upper()] = f'hl.dsp.focus({{ direction = "{direction}" }})'
+    window_actions['SUPER+SHIFT+' + direction.upper()] = f'hl.dsp.window.swap({{ direction = "{direction}" }})'
+for key, action in window_actions.items():
+    assert normalized.count(key) == 1, f'missing or duplicate {key}'
+    assert any(key == re.sub(r'\s+', '', ('SUPER' if m.group(1) else '') + m.group(2)).upper()
+               and action in line for line in binds.splitlines()
+               if (m := re.match(r'hl\.bind\(\s*(mainMod\s*\.\.\s*)?"([^"]+)"', line))), f'wrong action for {key}'
+assert 'for i = 1, 10 do' in binds and 'local key = i % 10' in binds
+for modifiers, action in ((' + ', 'hl.dsp.focus({ workspace = i })'),
+                          (' + SHIFT + ', 'hl.dsp.window.move({ workspace = i, follow = true })'),
+                          (' + SHIFT + ALT + ', 'hl.dsp.window.move({ workspace = i, follow = false })')):
+    assert f'hl.bind(mainMod .. "{modifiers}" .. key, {action})' in binds
+# Phase 2.2b: verify exact dispatcher arguments and reserve old scratchpad chord.
+assert 'SUPER+SHIFT+S' not in normalized
+batch = {
+    'SUPER+S': 'hl.dsp.workspace.toggle_special("magic")',
+    'SUPER+ALT+S': 'hl.dsp.window.move({ workspace = "special:magic", follow = false })',
+    'SUPER+G': 'hl.dsp.group.toggle()',
+    'SUPER+ALT+G': 'hl.dsp.window.move({ out_of_group = true })',
+    'SUPER+ALT+TAB': 'hl.dsp.group.next()',
+    'SUPER+ALT+SHIFT+TAB': 'hl.dsp.group.prev()',
+    'SUPER+ALT+MOUSE_DOWN': 'hl.dsp.group.next()',
+    'SUPER+ALT+MOUSE_UP': 'hl.dsp.group.prev()',
+    'SUPER+CTRL+LEFT': 'hl.dsp.group.prev()',
+    'SUPER+CTRL+RIGHT': 'hl.dsp.group.next()',
+}
+for i in range(1, 6):
+    batch[f'SUPER+ALT+{i}'] = f'hl.dsp.group.active({{ index = {i} }})'
+for direction in ('left', 'right', 'up', 'down'):
+    batch['SUPER+ALT+' + direction.upper()] = f'hl.dsp.window.move({{ into_group = "{direction}" }})'
+for mod, step in (('', 50), ('ALT+', 10), ('CTRL+', 100)):
+    for key, x in (('MINUS', step), ('EQUAL', -step)):
+        batch[f'SUPER+{mod}{key}'] = f'hl.dsp.window.resize({{ x = {x}, y = 0, relative = true }})'
+for key, y in (('MINUS', -50), ('EQUAL', 50)):
+    batch[f'SUPER+SHIFT+{key}'] = f'hl.dsp.window.resize({{ x = 0, y = {y}, relative = true }})'
+for key, action in batch.items():
+    assert normalized.count(key) == 1, f'missing or duplicate {key}'
+    assert any(key == re.sub(r'\s+', '', ('SUPER' if m.group(1) else '') + m.group(2)).upper()
+               and action in line for line in binds.splitlines()
+               if (m := re.match(r'hl\.bind\(\s*(mainMod\s*\.\.\s*)?"([^"]+)"', line))), f'wrong action for {key}'
+# Phase 2.6: all capture and notification actions use documented Noctalia IPC.
+capture_notifications = {
+    'Print': 'screenshot-region --annotate',
+    'SHIFT + Print': 'screenshot-fullscreen',
+    'CTRL + Print': 'screenshot-window --annotate',
+    'SUPER + CTRL + ALT + C': 'screenshot-region --annotate',
+    'SUPER + CTRL + C': 'screenshot-annotate',
+    'SUPER + Print': 'color-pick',
+    'SUPER + comma': 'panel-toggle control-center notifications',
+    'SUPER + SHIFT + comma': 'notification-clear-active',
+    'SUPER + CTRL + ALT + comma': 'notification-dnd-toggle',
+}
+for key, command in capture_notifications.items():
+    canonical = re.sub(r'\s+', '', key).upper()
+    assert normalized.count(canonical) == 1, f'missing or duplicate {key}'
+    # Do not expose screen capture or notification history on the lock screen.
+    assert f'hl.bind("{key}", hl.dsp.exec_cmd("noctalia msg {command}"))' in binds, key
+assert 'notification-clear-history' not in binds
+for key in ('SUPER+CTRL+COMMA', 'SUPER+ALT+COMMA', 'SUPER+SHIFT+ALT+COMMA', 'SUPER+CTRL+PRINT', 'ALT+SHIFT+D'):
+    assert key not in normalized, f'deferred or retired shortcut unexpectedly assigned: {key}'
+# Phase 2.8: native calculator and activity panel, with no optional apps.
+optional = {
+    'SUPER + SHIFT + Q': 'panel-toggle launcher /calc',
+    'XF86Calculator': 'panel-toggle launcher /calc',
+    'SUPER + SHIFT + T': 'panel-toggle control-center system',
+}
+for key, command in optional.items():
+    assert normalized.count(re.sub(r'\s+', '', key).upper()) == 1
+    assert f'hl.bind("{key}", hl.dsp.exec_cmd("noctalia msg {command}"))' in binds
+# Phase 2.7: only appearance settings are changed; no layout/monitor dispatch.
+assert '-- hl.bind("SUPER + CTRL + comma", hl.dsp.exec_cmd("noctalia msg notification-invoke-latest"))' in binds
+appearance = {
+    'SUPER + CTRL + T': 'settings-open theme',
+    'SUPER + CTRL + W': 'panel-toggle wallpaper',
+    'SUPER + SHIFT + Space': 'bar-toggle',
+    'SUPER + CTRL + I': 'caffeine-toggle',
+}
+for key, command in appearance.items():
+    assert normalized.count(re.sub(r'\s+', '', key).upper()) == 1
+    assert f'hl.bind("{key}", hl.dsp.exec_cmd("noctalia msg {command}"))' in binds
+for key in ('SUPER+BACKSPACE', 'SUPER+SHIFT+BACKSPACE', 'SUPER+CTRL+ALT+F'):
+    assert normalized.count(key) == 1
+assert 'hl.dsp.window.tag({ tag = "arch-desktop-translucent" })' in binds
+assert 'match = { tag = "arch-desktop-translucent" }, opacity = "0.85 override"' in binds
+phase27 = binds.split('-- Phase 2.7:', 1)[1]
+assert 'hl.get_config("general.gaps_in")' in phase27
+assert 'hl.get_config("general.gaps_out")' in phase27
+assert 'hl.config({ general = saved_gaps })' in phase27
+assert 'gaps_in = 0, gaps_out = 0' in phase27
+assert 'noctalia msg bar-hide' in phase27 and 'noctalia msg bar-show' in phase27
+assert 'layout =' not in phase27 and 'hl.workspace_rule' not in phase27
 PY
 if command -v luac >/dev/null 2>&1; then
     while IFS= read -r -d '' file; do
@@ -41,5 +296,16 @@ if command -v luac >/dev/null 2>&1; then
     done < <(find "$stage/hypr" -type f -name '*.lua' -print0)
 else
     printf 'SKIP: luac not installed\n'
+fi
+if command -v lua >/dev/null 2>&1; then
+    lua "$ROOT/tests/test-laptop-lid.lua" "$stage/hypr/personal/monitors.lua"
+    lua "$ROOT/tests/test-screen-controls.lua" "$stage/hypr/personal/keybindings.lua" "$stage/hypr/personal/monitors.lua"
+    lua "$ROOT/tests/test-window-animations.lua" "$stage/hypr/personal/keybindings.lua" "$stage/hypr/personal/animations.lua"
+elif command -v texlua >/dev/null 2>&1; then
+    texlua "$ROOT/tests/test-laptop-lid.lua" "$stage/hypr/personal/monitors.lua"
+    texlua "$ROOT/tests/test-screen-controls.lua" "$stage/hypr/personal/keybindings.lua" "$stage/hypr/personal/monitors.lua"
+    texlua "$ROOT/tests/test-window-animations.lua" "$stage/hypr/personal/keybindings.lua" "$stage/hypr/personal/animations.lua"
+else
+    printf 'SKIP: Lua interpreter not installed (mocked laptop lid test)\n'
 fi
 printf 'PASS: desktop profile staging and portable configuration\n'

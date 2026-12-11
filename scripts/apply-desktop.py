@@ -196,6 +196,7 @@ def validate(home, changes):
             print((result.stdout + result.stderr).decode(errors='replace'), file=sys.stderr)
             raise ValueError('Staged merged Noctalia configuration failed validation; review diagnostics locally.')
         result = subprocess.run(['Hyprland', '--verify-config', '-c', str(stage / 'hypr/hyprland.lua')],
+                                env=dict(os.environ, ARCH_DESKTOP_VERIFY_CONFIG='1'),
                                 stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
         if result.returncode or b'config ok' not in result.stdout.lower():
             print(result.stdout.decode(errors='replace'), file=sys.stderr)

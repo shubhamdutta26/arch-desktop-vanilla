@@ -42,6 +42,7 @@ class ApplyTests(unittest.TestCase):
         merged = tomllib.loads(changes[app.NOCT + 'config.toml'][0].decode())
         profile = tomllib.loads((app.PROFILE / 'noctalia/config.toml').read_text())
         self.assertEqual(merged['theme']['mode'], profile['theme']['mode'])
+        self.assertEqual(merged['shell']['animation'], profile['shell']['animation'])
         self.assertTrue(merged['lockscreen']['enabled'])
         self.assertEqual(merged['custom']['value'], 'private')
         self.assertEqual(tomllib.loads(changes[app.OVERRIDE][0].decode()), {'extra': {'value': [{'id': 1}]}})
@@ -128,7 +129,10 @@ class ApplyTests(unittest.TestCase):
                 data = tomllib.loads((root / 'noctalia/config.toml').read_text())
                 self.assertTrue(data['lockscreen']['enabled'])
                 self.assertFalse(data['shell']['setup_wizard_enabled'])
+                profile = app.with_defaults(tomllib.loads((app.PROFILE / 'noctalia/config.toml').read_text()))
+                self.assertEqual(data['shell']['animation'], profile['shell']['animation'])
             elif args[0] == 'Hyprland':
+                self.assertEqual(kwargs['env']['ARCH_DESKTOP_VERIFY_CONFIG'], '1')
                 root = Path(args[-1]).parent
                 self.assertFalse((root / 'noctalia.lua').exists())
                 self.assertTrue((root / 'arch-desktop/integration.lua').is_file())
@@ -149,6 +153,7 @@ class ApplyTests(unittest.TestCase):
                 self.assertTrue((root / 'noctalia/arch-desktop.toml').is_file())
                 self.assertTrue((state / 'noctalia/settings.toml').is_file())
             elif args[0] == 'Hyprland':
+                self.assertEqual(kwargs['env']['ARCH_DESKTOP_VERIFY_CONFIG'], '1')
                 root = Path(args[-1]).parent
                 self.assertTrue((root / 'local.lua').is_file())
                 self.assertTrue((root / 'noctalia.lua').is_file())

@@ -53,8 +53,13 @@ only if present, and check the assembled Lua using the installed compositor:
 if [[ -f ~/.config/hypr/noctalia.lua ]]; then
     cp ~/.config/hypr/noctalia.lua "$stage/hypr/noctalia.lua"
 fi
-Hyprland --verify-config -c "$stage/hypr/hyprland.lua"
+ARCH_DESKTOP_VERIFY_CONFIG=1 Hyprland --verify-config -c "$stage/hypr/hyprland.lua"
 ```
+
+The command-scoped flag skips the runtime lid timer and its cleanup hook to
+work around a Hyprland 0.57.2 verifier crash. It does not disable lid handling
+in the live desktop. Do not export this flag globally. Runtime behavior still
+requires live testing; the verifier must exit successfully.
 
 Repeat the verification without the staged generated theme to check first
 login behavior. Use the apply helper below for validated deployment and rollback; do not manually copy the staging tree.
@@ -113,6 +118,13 @@ point for the tracked profile. Always review the diff for private values
 scanner. Do not capture from a machine whose desired settings are not yet
 reflected in Noctalia's export. No reboot is needed.
 
+## Personal keymap
+
+See the complete [personal keybinding reference](../../docs/KEYBINDINGS.md)
+for active shortcuts, terminal-specific behavior, and deferred features.
+The personal profile loads shared integrations before replacing their default
+bindings. The vanilla keymap is unchanged.
+
 ## Screenshots and appearance
 
 Both combined installations create `~/Pictures/Screenshots` if missing. The
@@ -126,9 +138,10 @@ configuration:
 python3 scripts/desktop_preferences.py
 ```
 
-The tracked personal keybindings include these screenshot shortcuts. If adding
-them to another configuration, first check for existing bindings.
-`Super + Shift + S` remains reserved for moving a window to the scratchpad.
+The tracked personal keybindings include these original screenshot shortcuts,
+plus the additional shortcuts in the [keybinding reference](../../docs/KEYBINDINGS.md#screenshots-and-notifications). If adding them to another configuration,
+first check for existing bindings.
+`Super + Alt + S` moves a window to the scratchpad; the old `Super + Shift + S` binding is retired.
 
 ```lua
 hl.bind("Print", hl.dsp.exec_cmd("noctalia msg screenshot-region --annotate"))
@@ -200,3 +213,22 @@ directory or its contents. Generated theme files,
 wallpapers, greeter appearance and runtime state outside `settings.toml` are
 not rolled back. Re-login to regenerate the theme. Native acceptance testing
 on a disposable machine is required before using on a primary system.
+
+### Laptop lid (clamshell mode)
+
+The personal profile checks readable ACPI lid state every 500 ms inside
+Hyprland. It disables internal eDP/LVDS/DSI panels when closed and an independent
+physical external output is enabled, and restores them with preferred mode,
+automatic placement and scale when reopened. If the final external output is
+removed or the lid state is unreadable, the internal panel is restored as a
+safety fallback. No external output rule or systemd-logind policy is changed.
+Desktop machines without a readable ACPI lid file do not start this timer.
+Set `ARCH_DESKTOP_AUTO_LID = false` in `~/.config/hypr/local.lua` before a
+configuration reload to opt out (for example, if using custom panel rules).
+The automatic panel rule uses portable defaults rather than preserving custom
+internal-monitor modes or scales. External monitor placement is independent.
+
+The personal profile uses a neutral dark compositor background without Hyprland
+logo or splash text when Noctalia wallpaper surfaces are temporarily absent.
+This reduces visual distraction during output changes but does not animate
+physical display modesetting or guarantee flicker-free hotplug.

@@ -65,7 +65,9 @@ check the new-tab settings manually. `brave://policy` will display managed statu
 ## Acceptance
 
 - Log in through Noctalia Greeter. Test lock, logout and native Polkit prompt.
-- Super+Q opens Alacritty; Super+E opens Strata; Super+B opens Brave.
+- Vanilla: Super+Q opens Alacritty; Super+E opens Strata; Super+B opens Brave.
+  Personal: Super+Return opens Alacritty; Super+Shift+F opens Strata;
+  Super+Shift+B opens Brave.
 - `xdg-mime query default inode/directory` returns `io.github.lgse.Strata.desktop`.
 - `xdg-mime query default x-scheme-handler/https` returns `brave-browser.desktop`.
 - Use Brave's downloaded-file “Show in folder” and check Strata opens and selects the file.

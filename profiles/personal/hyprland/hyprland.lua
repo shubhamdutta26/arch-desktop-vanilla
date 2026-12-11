@@ -5,12 +5,14 @@ require("personal.appearance")
 require("personal.animations")
 require("personal.layout")
 require("personal.input")
-require("personal.keybindings")
 require("personal.rules")
 
 require("arch-desktop.integration")
 require("arch-desktop.applications")
 require("arch-desktop.services")
+
+-- Personal shortcuts replace shared defaults after the integration modules load.
+require("personal.keybindings")
 
 -- Noctalia generates this module; apply the palette after the base colors.
 -- The first login may not have generated it yet. Ignore only a missing module.

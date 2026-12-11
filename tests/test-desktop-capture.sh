@@ -52,6 +52,9 @@ enabled = false
 [shell]
 polkit_agent = false
 corner_radius_scale = 0.5
+[shell.animation]
+enabled = false
+speed = 0.8
 [shell.screenshot]
 format = "webp"
 annotate = true
@@ -85,6 +88,7 @@ assert p['widget']['workspaces']['active_pill_size'] == 1.5
 assert p['widget']['workspaces']['capsule_radius'] == 'auto'
 assert p['widget']['active_window']['capsule_radius'] == 3.0
 assert p['shell']['corner_radius_scale'] == 0.5
+assert p['shell']['animation'] == {'enabled': False, 'speed': 0.8}
 assert p['shell']['screenshot']['format'] == 'webp'
 assert p['shell']['screenshot']['annotate']
 assert p['shell']['screenshot']['directory'] == '~/Pictures/Screenshots'

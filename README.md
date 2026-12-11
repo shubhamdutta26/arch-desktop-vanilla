@@ -98,7 +98,8 @@ and verification are still pending.
 
 ## Personal desktop profile
 
-See [profile capture, restoration and rollback](profiles/personal/README.md). The base
+See [profile capture, restoration and rollback](profiles/personal/README.md) and the
+[complete personal keyboard shortcut reference](docs/KEYBINDINGS.md). The base
 installer applies this profile only when requested with `--install --profile personal`. On an existing desktop, preview with `bash scripts/apply-desktop.sh`;
 apply from a local TTY after logging out with `bash scripts/apply-desktop.sh --apply`.
 Both combined installations create `~/Pictures/Screenshots`; the personal profile
