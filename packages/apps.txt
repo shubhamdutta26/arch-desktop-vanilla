@@ -8,6 +8,9 @@ fontconfig
 gdk-pixbuf2
 glib2
 gvfs
+# Network shares and mobile devices.
+gvfs-smb
+gvfs-mtp
 libpulse
 libxkbcommon
 pango

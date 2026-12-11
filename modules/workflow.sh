@@ -69,6 +69,7 @@ workflow_install() (
     wait "$keeper" 2>/dev/null || true
     keeper=''
     sudo -k
+    strata_configure_portal
     lazy_commit=$(read_reviewed_commit "$ROOT/sources/lazyvim-starter.commit") || die 'Missing LazyVim pin.'
     work=$(mktemp -d)
     lazyvim_prepare "$work/lazyvim" "$lazy_commit"
@@ -104,5 +105,5 @@ workflow_update() (
     work=$(mktemp -d)
     brave_prepare "$work/brave" "$pin"
     brave_install "$work/brave" 2>&1 | tee -a "$LOG_FILE"
-    log 'Official packages and reviewed Brave updated. Strata and LazyVim updates are separate; see docs/INSTALLATION.md. Reboot if required.'
+    log 'Official packages and reviewed Brave updated. Use Strata Settings > Updates for signed in-app updates; LazyVim updates are separate. See docs/INSTALLATION.md. Reboot if required.'
 )

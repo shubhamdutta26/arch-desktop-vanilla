@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 apps_plan() {
-    printf '\nApplications: Strata signed stable archive; reviewed Brave AUR and LazyVim starter; MIME and keybindings.\n'
+    printf '\nApplications: Strata signed stable archive; reviewed Brave AUR and LazyVim starter; MIME, native file chooser and keybindings.\n'
     local name value
     for name in brave-bin lazyvim-starter; do
         if value=$(read_reviewed_commit "$ROOT/sources/$name.commit"); then
@@ -73,7 +73,12 @@ apps_install() (
     keeper=''
     if [[ $mode != defer-lazyvim ]]; then sudo -k; fi
     strata_install "$work/strata/files"
-    if [[ $mode != defer-lazyvim ]]; then lazyvim_install "$work/lazyvim"; fi
+    python3 "$ROOT/scripts/setup-user-path.py"
+    python3 "$ROOT/scripts/setup-strata-preferences.py"
+    if [[ $mode != defer-lazyvim ]]; then
+        strata_configure_portal
+        lazyvim_install "$work/lazyvim"
+    fi
     xdg-mime default io.github.lgse.Strata.desktop inode/directory
     # xdg-settings can invoke desktop-specific helpers; direct MIME registration works from TTY.
     xdg-mime default brave-browser.desktop x-scheme-handler/http x-scheme-handler/https text/html

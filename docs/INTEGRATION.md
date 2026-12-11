@@ -31,7 +31,7 @@ edited. No additional display manager, locker or Polkit agent is introduced.
 
 NetworkManager and Bluetooth are enabled for next boot, not restarted. User
 PipeWire sockets, WirePlumber and XDG user directories are enabled. UDisks,
-portals and power profiles use packaged D-Bus activation. Hyprland exports
+portals, RealtimeKit and power profiles use packaged D-Bus activation. Hyprland exports
 only WAYLAND_DISPLAY and XDG_CURRENT_DESKTOP for portal activation; the
 packaged backend selection remains unchanged. No custom audio or power tuning.
 

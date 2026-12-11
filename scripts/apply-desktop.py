@@ -22,6 +22,9 @@ ROOT = Path(__file__).resolve().parents[1]
 PROFILE = ROOT / 'profiles/personal'
 HYPR = '.config/hypr/'
 NOCT = '.config/noctalia/'
+# Exact previous installer-managed bytes, not arbitrary user configuration.
+LEGACY_INTEGRATION = (b'# Only integration settings; leave appearance and other defaults upstream.\n'
+                      b'[shell]\npolkit_agent = true\nsetup_wizard_enabled = false\n')
 OVERRIDE = '.local/state/noctalia/settings.toml'
 BACKUPS = '.local/state/arch-desktop/desktop-backups'
 LUA = ('hyprland.lua', *('personal/' + name + '.lua' for name in
@@ -150,11 +153,16 @@ def build(home):
     old_data = toml_data(old_config)
     state_data = toml_data(old_state)
     old_integration = current(home, NOCT + 'arch-desktop.toml')
-    if old_integration and old_integration[0] != integration:
+    if old_integration and old_integration[0] not in (integration, LEGACY_INTEGRATION):
         raise ValueError('Existing Noctalia installer integration differs; review manually.')
     if 'include' in old_data or 'include' in state_data:
         raise ValueError('Custom Noctalia includes require manual review.')
-    managed = overlay(with_defaults(tomllib.loads(personal.decode())), tomllib.loads(integration.decode()))
+    defaults = tomllib.loads(integration.decode())
+    # Theme integration is a default, not a forced replacement of the profile's
+    # template list. Other integration settings remain authoritative.
+    theme_defaults = defaults.pop('theme', {})
+    managed = overlay({'theme': theme_defaults}, with_defaults(tomllib.loads(personal.decode())))
+    managed = overlay(managed, defaults)
     # Preserve unrelated machine-local settings, but explicitly apply profile
     # and integration values. GUI overrides for these keys must not win.
     merged = overlay(old_data, managed)

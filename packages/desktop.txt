@@ -10,6 +10,8 @@ pipewire-audio
 pipewire-alsa
 pipewire-pulse
 wireplumber
+# RealtimeKit provides D-Bus activated realtime scheduling.
+rtkit
 networkmanager
 bluez
 bluez-utils

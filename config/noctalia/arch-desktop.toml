@@ -2,3 +2,12 @@
 [shell]
 polkit_agent = true
 setup_wizard_enabled = false
+
+# Keep privileged login-screen changes explicit.
+[shell.greeter_sync]
+auto_sync = false
+
+# Vanilla defaults; the personal profile may select additional templates.
+[theme.templates]
+enable_community_templates = true
+community_ids = ["strata"]

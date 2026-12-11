@@ -89,10 +89,18 @@ for unit in pipewire.socket pipewire-pulse.socket wireplumber.service; do
 done
 check 'Polkit daemon active' systemctl is-active --quiet polkit.service
 check 'Strata installed and executable' test -x "$HOME/.local/bin/strata"
+expected="$HOME/.local/bin/strata"
+check 'Strata command resolves in current PATH' value_is command -v strata
 check 'LazyVim plugin checkout exists' test -d "$HOME/.local/share/nvim/lazy/LazyVim"
 check 'LazyVim lockfile exists' test -s "$HOME/.config/nvim/lazy-lock.json"
 expected=io.github.lgse.Strata.desktop
 check 'default file manager is Strata' value_is xdg-mime query default inode/directory
+check 'Strata preferred for Hyprland file chooser' grep -Eq '^org\.freedesktop\.impl\.portal\.FileChooser=strata(;|$)' "$HOME/.config/xdg-desktop-portal/hyprland-portals.conf"
+check 'Strata portal metadata installed' test -s "$HOME/.local/share/xdg-desktop-portal/portals/strata.portal"
+check 'Strata portal D-Bus service installed' test -s "$HOME/.local/share/dbus-1/services/org.freedesktop.impl.portal.desktop.strata.service"
+realtimekit_available() { busctl --system list --no-pager --no-legend | grep -E '^org\.freedesktop\.RealtimeKit1[[:space:]]' >/dev/null; }
+check 'RealtimeKit D-Bus service available' realtimekit_available
+
 expected=brave-browser.desktop
 for mime in x-scheme-handler/http x-scheme-handler/https text/html; do
     check "Brave default for $mime" value_is xdg-mime query default "$mime"

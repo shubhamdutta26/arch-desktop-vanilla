@@ -154,6 +154,10 @@ Mark PASS, FAIL, or N/A with a reason; never mark an unperformed test PASS.
 | Native Polkit | `pkexec /usr/bin/true` as desktop user opens Noctalia's agent; cancel then retry/authenticate | Pending |
 | Alacritty | Super+Q opens default terminal | Pending |
 | Strata | Super+E opens home; file operations and removable storage work | Pending |
+| Strata theme | Noctalia light/dark updates Strata and chooser; no automatic greeter authentication | Pending |
+| Strata updates | Stable channel, signed in-app update workflow; reveal and chooser still work after update | Pending |
+| Strata chooser | Brave upload, Save As, cancellation and downloaded-file reveal; Hyprland screen sharing remains functional | Pending |
+| RealtimeKit | D-Bus activation and no portal startup warnings | Pending |
 | Brave | Super+B opens stable Brave; HTTPS navigation works | Pending |
 | Brave policies | `brave://policy` shows intended policies applied, no unknown/error entries; features absent | Pending |
 | Brave sandbox | `brave://sandbox` shows sandbox protections active; no disabling flags at `brave://version` | Pending |

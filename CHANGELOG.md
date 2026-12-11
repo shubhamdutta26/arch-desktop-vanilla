@@ -2,6 +2,11 @@
 
 ## 0.7.0-dev
 
+- Add Strata user PATH setup, GVFS SMB/MTP backends and RealtimeKit; preserve signed installation.
+- Automatically configure the native Strata file chooser after sudo authorization is released, preserving existing portal backends.
+- Seed the Noctalia theme and stable signed Strata update checks on fresh installs; retain existing Strata settings.
+- Disable automatic greeter appearance sync in both profiles without changing authorization policy.
+
 - Add modular personal Hyprland and Noctalia profiles with portable preferences.
 - Fix native acceptance for the nftables oneshot loader; live rule inspection remains required.
 - Retain the scratchpad shortcut and remove its duplicate screenshot binding.

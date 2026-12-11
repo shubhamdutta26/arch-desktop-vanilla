@@ -49,11 +49,15 @@ sudo reboot
 Application installation deliberately refuses to overwrite existing app configurations. On a
 partial failure restore the VM snapshot rather than deleting files blindly.
 Standard XDG paths are required. Application installation uses a full pacman upgrade and build
-prerequisites (`base-devel`); some dependencies are substantial. No optional
-SMB, phone, RAW or file chooser replacement integrations are selected. Signed
+prerequisites (`base-devel`); some dependencies are substantial. GVFS SMB and MTP backends are installed; RAW support remains optional. Signed
 Strata stable archive is verified against a pinned upstream key; no checksum-only
 fallback. It is installed per-user, including its launcher and FileManager1
-service. No PATH change: launch from the application menu or `~/.local/bin/strata`.
+service. Native file chooser setup uses the installed signed binary after sudo
+authorization is invalidated, targeting Hyprland even from the text console.
+Existing portal preferences are retained by upstream setup; the previous backend
+remains a preference fallback, not live crash failover. A managed Bash PATH block and systemd user environment file add
+`~/.local/bin`; existing shell preferences are preserved. Log out and back in
+(or reboot) before testing. Launch with `strata`, `strata .`, or the application menu.
 The browser retains its binaries, sandbox, Shields, updates and Safe Browsing.
 Sponsored new-tab content lacks a confirmed dedicated policy in the current policy;
 check the new-tab settings manually. `brave://policy` will display managed status.
@@ -64,8 +68,60 @@ check the new-tab settings manually. `brave://policy` will display managed statu
 - Super+Q opens Alacritty; Super+E opens Strata; Super+B opens Brave.
 - `xdg-mime query default inode/directory` returns `io.github.lgse.Strata.desktop`.
 - `xdg-mime query default x-scheme-handler/https` returns `brave-browser.desktop`.
-- Use Brave's downloaded-file “Show in folder” and check Strata opens.
+- Use Brave's downloaded-file “Show in folder” and check Strata opens and selects the file.
+- Test Brave upload, Save As and cancellation in the Strata chooser. Check
+  `~/.config/xdg-desktop-portal/hyprland-portals.conf` and the portal journal.
+- Verify screen sharing still works through the Hyprland portal. Check
+  `systemctl status rtkit-daemon.service` and confirm no RealtimeKit portal warnings.
 - Inspect `brave://policy` and confirm every managed setting is recognized and OK.
 - Confirm Brave sandbox status at `brave://sandbox`; do not bypass it.
 - Run `nvim` and `:LazyHealth`, verify installed plugins and parser support.
 - Review private installer log. No runtime or Arch install is validated by fixture tests.
+
+## Existing installations: Strata integration
+
+Do not rerun the fresh-system installer. From the repository, as the normal user:
+
+```bash
+sudo pacman -Syu --needed rtkit gvfs-smb gvfs-mtp
+python3 scripts/setup-user-path.py
+```
+
+Reboot after the full upgrade. Check `command -v strata`, `xdg-open "$HOME"`,
+`systemctl --user show-environment`, and `journalctl --user -b -u xdg-desktop-portal`.
+The PATH file affects systemd-launched services, while the Bash block affects
+interactive Bash terminals; the existing launchers retain absolute paths.
+Test `smb://server/share` in Strata, a removable drive, and an unlocked MTP phone
+if available. MTP package installation alone does not prove Strata UI support.
+Fresh installs now configure the native chooser automatically. On existing
+installations only, if not already configured, close open file dialogs and run
+`strata --install-portal` as the normal user in Hyprland. The matching
+`strata --uninstall-portal` restores the previous chooser preferences. Keep the
+GTK and Hyprland portal packages installed. Strata's chooser handles local
+files only; apps that bypass XDG portals may use their own dialogs.
+See https://github.com/lgse/strata/blob/v1.3.1/docs/portal-file-chooser.md.
+
+## Theme and updates
+
+Fresh installs seed `mode = "theme"`, `theme = "noctalia"`, and stable update
+checks before launching Strata. Existing `settings.toml` is never overwritten by
+the seed helper; other preferences retain upstream defaults on a fresh install.
+Both profiles enable the Strata community template by default. The personal
+profile keeps its additional template selections. Noctalia must fetch the
+community template on first graphical login (network access required). Check
+Settings > Templates if the generated `~/.config/strata/themes/noctalia.toml`
+is missing. If needed, select Noctalia in Strata Settings > Appearance after
+the theme is generated. Switch Theme Mode between light and dark and test both
+the browser and the file chooser. Existing installations can set Auto-Sync
+Greeter off in Noctalia Settings > Security > Noctalia Greeter. Manual Sync Now
+remains available; authentication policies and login security are unchanged.
+
+Use Strata Settings > Updates as the normal user for stable in-app updates.
+The upstream updater verifies signed release manifests and archive hashes;
+never bypass verification or run a downloaded installer script. Do not use
+sudo to update the per-user binary. Record `strata --version` before and after
+updating, and retest file reveal and Open/Save dialogs. The repo installer
+continues to use its independently pinned upstream key for fresh installs;
+review key rotations before updating that trust store. `install.sh --update`
+does not update Strata. Native updater behavior is not covered by fixture tests.
+See https://github.com/lgse/strata/blob/v1.3.1/docs/signed-updates.md.
