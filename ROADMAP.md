@@ -14,8 +14,13 @@ See [release readiness](docs/RELEASE.md) for evidence and remaining gates and
 
 - [x] Phase 1 — Strata integration
 - [x] Phase 2 — Personalized keymap
-- [ ] Phase 3.1 — Noctalia top bar (initial implementation; native acceptance pending)
+- [x] Phase 3.1 — Noctalia top bar (native indicators accepted; conditional visibility deferred)
 - [ ] Phase 3.2 — Typography
+  - [x] 3.2a — Maple Mono NF and Fontconfig (font inheritance verified)
+  - [x] 3.2b — Noctalia typography (font inherited, user verified)
+  - [ ] 3.2 preparation — Kitty migration and 100% scaling (native acceptance pending)
+  - [ ] 3.2c — GTK, Qt and terminal ligatures
+  - [ ] 3.2d — Application and scaling acceptance
 - [ ] Phase 3.3 — Themes and application synchronization
 - [ ] Phase 3.4 — Wallpapers
 - [ ] Phase 3.5 — Window decorations
@@ -25,7 +30,7 @@ See [release readiness](docs/RELEASE.md) for evidence and remaining gates and
 - [ ] Phase 3.9 — Personalization management
 - [ ] Phase 3.10 — Testing and cleanup
 
-Keep vanilla defaults unchanged and complete native acceptance before marking a phase done.
+Keep vanilla appearance defaults unchanged except for the shared terminal migration and complete native acceptance before marking a phase done.
 
 ## After release
 

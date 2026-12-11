@@ -3,7 +3,7 @@
 render_hyprland() {
     local template=$1 integration=$2 output=$3
     awk '
-        /^[[:space:]]*local terminal[[:space:]]*=[[:space:]]*"kitty"[[:space:]]*$/ { print "local terminal = \"alacritty\""; t++; next }
+        /^[[:space:]]*local terminal[[:space:]]*=[[:space:]]*"kitty"[[:space:]]*$/ { print "local terminal = \"kitty\""; t++; next }
         /^[[:space:]]*local fileManager[[:space:]]*=[[:space:]]*"dolphin"[[:space:]]*$/ { f++; next }
         /^[[:space:]]*local menu[[:space:]]*=[[:space:]]*"hyprlauncher"[[:space:]]*$/ { print "local menu = \"noctalia msg panel-toggle launcher\""; m++; next }
         /^hl.bind\(mainMod \.\. " \+ M",/ { print "hl.bind(mainMod .. \" + M\", hl.dsp.exec_cmd(\"noctalia msg panel-toggle session\"))"; s++; next }

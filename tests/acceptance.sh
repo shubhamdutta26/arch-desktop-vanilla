@@ -44,7 +44,7 @@ manifest_installed() {
 }
 excluded_absent() {
     local name
-    for name in kitty brave-debloater brave-origin-bin brave-origin hyprpolkitagent polkit-gnome polkit-kde-agent lxqt-policykit greetd-tuigreet tuigreet sddm gdm lightdm hyprlock swaylock waybar rofi wofi fuzzel mako swaync hyprpaper swww wlogout network-manager-applet blueman; do
+    for name in brave-debloater brave-origin-bin brave-origin hyprpolkitagent polkit-gnome polkit-kde-agent lxqt-policykit greetd-tuigreet tuigreet sddm gdm lightdm hyprlock swaylock waybar rofi wofi fuzzel mako swaync hyprpaper swww wlogout network-manager-applet blueman; do
         if pacman -Q -- "$name" >/dev/null 2>&1; then return 1; fi
     done
 }

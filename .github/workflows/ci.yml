@@ -20,3 +20,4 @@ jobs:
           bash tests/test-desktop-capture.sh
           python3 tests/test-desktop-apply.py
           python3 tests/test-git-setup.py
+          python3 tests/test-personal-fonts.py

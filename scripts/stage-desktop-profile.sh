@@ -17,5 +17,9 @@ for module in integration applications services; do
 done
 install -m 600 -- "$PROFILE/noctalia/config.toml" "$stage/noctalia/config.toml"
 install -m 600 -- "$ROOT/config/noctalia/arch-desktop.toml" "$stage/noctalia/arch-desktop.toml"
+mkdir -p "$stage/fontconfig/conf.d"
+install -m 600 -- "$PROFILE/fontconfig/conf.d/60-arch-desktop-fonts.conf" "$stage/fontconfig/conf.d/60-arch-desktop-fonts.conf"
+mkdir -p "$stage/kitty"
+install -m 600 -- "$PROFILE/kitty/kitty.conf" "$stage/kitty/kitty.conf"
 trap - EXIT
 printf '%s\n' "$stage"

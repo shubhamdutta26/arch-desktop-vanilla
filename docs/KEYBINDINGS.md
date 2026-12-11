@@ -27,11 +27,11 @@ only their default bindings. The vanilla profile retains its original keymap.
 | Super+Space | Noctalia launcher |
 | Super+Escape | Noctalia session menu |
 | Super+Ctrl+L | Lock session |
-| Super+Return | Alacritty |
+| Super+Return | Kitty |
 | Super+Shift+Return / Super+Shift+B | Brave |
 | Super+Shift+Alt+B | Brave private window |
 | Super+Shift+F | Default file manager (Strata) |
-| Super+Shift+N | Neovim / LazyVim in Alacritty |
+| Super+Shift+N | Neovim / LazyVim in Kitty |
 | Super+W / Super+Q | Close active window |
 | Super+T | Toggle floating (centered, 70% of monitor width and height) |
 
@@ -93,8 +93,8 @@ contiguous top-aligned row of ordinary unrotated, non-mirrored SDR displays
 without active VRR. Displays to the right may move logically to keep the row
 contiguous. Zoom uses the compositor-wide cursor zoom setting, not per-display
 scale. Changes are temporary: reload Hyprland to restore configured rules.
-The lid manager can restore automatic internal scaling on reopening. Custom
-monitor rules (including ICC/HDR/VRR) are not preserved by these runtime rules;
+The personal default is 100%; the lid manager restores 100% internal scaling
+on reopening. Custom monitor rules (including ICC/HDR/VRR) are not preserved by these runtime rules;
 set `ARCH_DESKTOP_RUNTIME_SCALE = false` in `local.lua` for custom setups.
 Use `hyprctl reload` if monitor hotplug or scaling causes a bad arrangement.
 
@@ -145,7 +145,7 @@ See [Noctalia 5.7 Control Center](https://docs.noctalia.dev/noctalia/v5.7.0/cont
 
 ## Clipboard
 
-| Shortcut | Graphical apps | Alacritty (including Neovim) |
+| Shortcut | Graphical apps | Kitty (including Neovim) |
 | --- | --- | --- |
 | Super+A | Select all (Ctrl+A) | No action |
 | Super+C | Copy (Ctrl+C) | Copy selected text (Ctrl+Shift+C) |
@@ -155,7 +155,7 @@ See [Noctalia 5.7 Control Center](https://docs.noctalia.dev/noctalia/v5.7.0/cont
 
 Native app shortcuts remain unchanged. Only the currently focused window
 receives the synthesized shortcut. The terminal exception recognizes the
-standard Alacritty class/app ID; other terminal emulators or custom class
+standard Kitty class/app ID; other terminal emulators or custom class
 names need an explicit exception before use. Terminal copy requires a text
 selection; Neovim still controls editing and may interpret pasted content
 according to its current mode. Apps with nonstandard shortcuts may not respond.

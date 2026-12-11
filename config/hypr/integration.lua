@@ -1,6 +1,6 @@
 
 -- arch-desktop: phase 2 integration
-hl.env("TERMINAL", "alacritty")
+hl.env("TERMINAL", "kitty")
 hl.on("hyprland.start", function()
     hl.exec_cmd("noctalia")
 end)

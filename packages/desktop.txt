@@ -3,7 +3,7 @@ hyprland
 noctalia
 noctalia-greeter
 greetd
-alacritty
+kitty
 neovim
 pipewire
 pipewire-audio

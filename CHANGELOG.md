@@ -2,6 +2,10 @@
 
 ## 0.7.0-dev
 
+- Make Kitty the sole default terminal in both installer profiles and update launchers, terminal-safe clipboard shortcuts and acceptance checks. Deploy personal Maple Mono NF typography with ligatures enabled and default monitor scaling and cursor magnification at 100%. Preserve manual scaling, local overrides and lid safety.
+
+- Add personal-only Maple Mono NF 7.9 installation from a SHA-256 pinned upstream archive, official Noto fallback fonts and reversible Fontconfig defaults for UI and monospace requests. Request standard and contextual ligatures where supported; explicit application typography remains pending.
+
 - Refine the personal Noctalia top bar with floating square-corner geometry, compact spacing and a minimal widget layout: workspaces only on the left, centered clock, icon-only volume and battery, and no launcher, active-window or control-center buttons. Preserve shortcuts, theme and animations; extend portable capture for widget label preferences. Native visual acceptance pending.
 
 - Reduce lid-state polling interval to 500 ms and suppress the Hyprland logo and splash in the personal profile, using a neutral dark fallback while wallpaper surfaces are absent. Retain monitor rules, last-display safety, verifier guard and tested animations.
@@ -32,7 +36,7 @@
 
 - Replace personal hardware/media key dependencies with native Noctalia IPC, including fine adjustments and media-player cycling.
 
-- Add focused-app clipboard shortcuts with Alacritty-safe copy/paste and native Noctalia history.
+- Add focused-app clipboard shortcuts with terminal-safe copy/paste and native Noctalia history.
 
 - Add eight personal Noctalia Control Center shortcuts for system panels; preserve existing window controls.
 

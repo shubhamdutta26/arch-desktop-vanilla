@@ -37,6 +37,7 @@ class ApplyTests(unittest.TestCase):
         return app.current(self.home, relative)
 
     def test_merge_and_restore(self):
+        self.put(app.KITTY, b'# previous terminal settings\n')
         before = {name: self.read(name) for name in app.ALLOWED}
         changes = app.build(self.home)
         merged = tomllib.loads(changes[app.NOCT + 'config.toml'][0].decode())
@@ -52,6 +53,9 @@ class ApplyTests(unittest.TestCase):
         self.assertEqual(len(backups), 1)
         self.assertEqual(backups[0].stat().st_mode & 0o777, 0o700)
         self.assertIn(b'starship init bash', self.read('.bashrc')[0])
+        self.assertIn(b'Maple Mono NF', self.read(app.FONTCONF)[0])
+        self.assertIn(b'font_family Maple Mono NF', self.read(app.KITTY)[0])
+        self.assertIn(b'disable_ligatures never', self.read(app.KITTY)[0])
         self.assertEqual(self.read(app.HYPR + 'local.lua')[0], b'-- local monitor\n')
         self.assertEqual(self.read(app.HYPR + 'noctalia.lua')[0], b'-- generated\n')
         app.transact(self.home, self.root, app.build(self.home))

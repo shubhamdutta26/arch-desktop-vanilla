@@ -7,7 +7,7 @@
 3. `bash install.sh --install-desktop` (one initial sudo authentication).
    This runs a full pacman upgrade and installs the six explicit desktop packages
    plus dependencies. It does not install AUR software, enable networking or
-   change network configuration, or set up firewall rules. Alacritty is early
+   change network configuration, or set up firewall rules. Kitty is early
    so the default terminal shortcut works. Existing unmanaged configs are refused.
 4. Before reboot, `systemctl is-enabled greetd`, `systemctl get-default`,
    `noctalia config validate`, and inspect `/etc/greetd/config.toml`.
@@ -15,10 +15,10 @@
 5. `sudo reboot`. Log in through Noctalia Greeter (select Hyprland if necessary).
 6. Run `hyprctl configerrors`, `pgrep -a noctalia`, `echo "$XDG_SESSION_TYPE"`.
    Expect no configuration errors, a shell process and wayland.
-7. Super+Q opens Alacritty; Super+R or Super+Space opens launcher;
+7. Super+Q opens Kitty; Super+R or Super+Space opens launcher;
    Super+L locks (verify password required); Super+M opens Noctalia session menu.
    Test logout returns to the Noctalia Greeter and login works again.
-8. Test native Polkit from Alacritty: `pkexec /usr/bin/true` (cancel first,
+8. Test native Polkit from Kitty: `pkexec /usr/bin/true` (cancel first,
    then retry and authenticate). If a prompt is not needed or not shown, inspect
    polkit logs and Noctalia settings; do not add permissive authorization rules.
 9. Check the default bar, notifications and wallpaper; audio, clipboard storage,

@@ -1,5 +1,6 @@
 -- Refer to https://wiki.hypr.land/configuring/core/config-options/
 hl.config({
+	cursor = { zoom_factor = 1 },
 	general = {
 		gaps_in = 5,
 		gaps_out = 8,

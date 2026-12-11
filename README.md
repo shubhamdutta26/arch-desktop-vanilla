@@ -9,11 +9,11 @@ for verified results and outstanding stable-release gates.
 
 Arch x86_64, standard Linux kernel, Bash, Hyprland, Noctalia (including native
 bar, launcher, notifications, locking, logout, wallpaper and clipboard), greetd
-with Noctalia Greeter, Strata, Brave Stable with managed policies, Alacritty,
+with Noctalia Greeter, Strata, Brave Stable with managed policies, Kitty,
 Neovim/LazyVim, Git and GitHub CLI, Starship (Bash prompt), PipeWire/WirePlumber, NetworkManager, BlueZ, Polkit with Noctalia's
 native agent, Hyprland/GTK portals, grim/slurp, wl-clipboard, power-profiles-daemon.
 No alternate greeter, locker, authentication agent, shell, bar or app launcher.
-No Kitty, brave-debloater or Brave Origin in the base install. An optional
+No brave-debloater or Brave Origin in the base install. An optional
 [personal desktop profile](profiles/personal/README.md) is maintained separately.
 Essential dependencies may be pulled in by the selected packages.
 

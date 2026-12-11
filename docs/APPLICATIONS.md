@@ -2,7 +2,7 @@
 
 Do not run mutating commands on a working desktop. Take a clean VM snapshot.
 Desktop and application installation must run from a local TTY before the first graphical login.
-No desktop manager, authentication agent or locker is added. Alacritty is unchanged.
+No desktop manager, authentication agent or locker is added. Kitty is the default terminal for both profiles.
 
 ## Source review gate (maintainer, not end-user setup)
 
@@ -65,8 +65,8 @@ check the new-tab settings manually. `brave://policy` will display managed statu
 ## Acceptance
 
 - Log in through Noctalia Greeter. Test lock, logout and native Polkit prompt.
-- Vanilla: Super+Q opens Alacritty; Super+E opens Strata; Super+B opens Brave.
-  Personal: Super+Return opens Alacritty; Super+Shift+F opens Strata;
+- Vanilla: Super+Q opens Kitty; Super+E opens Strata; Super+B opens Brave.
+  Personal: Super+Return opens Kitty; Super+Shift+F opens Strata;
   Super+Shift+B opens Brave.
 - `xdg-mime query default inode/directory` returns `io.github.lgse.Strata.desktop`.
 - `xdg-mime query default x-scheme-handler/https` returns `brave-browser.desktop`.

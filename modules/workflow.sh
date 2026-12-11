@@ -25,6 +25,9 @@ workflow_inventory() {
 }
 workflow_steps() {
     desktop_install
+    if [[ ${1:-vanilla} == personal ]]; then
+        sudo -n pacman -Syu --needed --noconfirm noto-fonts noto-fonts-emoji noto-fonts-cjk
+    fi
     apps_install defer-lazyvim
     integration_install
     security_install
@@ -40,6 +43,7 @@ workflow_user_setup() {
     python3 "$ROOT/scripts/desktop_prompt.py"
     bash "$ROOT/scripts/setup-git.sh" --apply
     if [[ $profile == personal ]]; then
+        python3 "$ROOT/scripts/install-personal-fonts.py"
         printf '%s\n' 'Applying personal desktop profile before first login.'
         bash "$ROOT/scripts/apply-desktop.sh" --apply
     fi
@@ -63,7 +67,7 @@ workflow_install() (
     sudo -v
     (while sleep 30; do sudo -n -v || exit; done) &
     keeper=$!
-    workflow_steps
+    workflow_steps "$profile"
     # No sudo timestamp while executing the LazyVim bootstrap or its plugins.
     kill "$keeper" 2>/dev/null || true
     wait "$keeper" 2>/dev/null || true

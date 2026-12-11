@@ -25,13 +25,15 @@ NOCT = '.config/noctalia/'
 # Exact previous installer-managed bytes, not arbitrary user configuration.
 LEGACY_INTEGRATION = (b'# Only integration settings; leave appearance and other defaults upstream.\n'
                       b'[shell]\npolkit_agent = true\nsetup_wizard_enabled = false\n')
+KITTY = '.config/kitty/kitty.conf'
+FONTCONF = '.config/fontconfig/conf.d/60-arch-desktop-fonts.conf'
 OVERRIDE = '.local/state/noctalia/settings.toml'
 BACKUPS = '.local/state/arch-desktop/desktop-backups'
 LUA = ('hyprland.lua', *('personal/' + name + '.lua' for name in
        ('monitors', 'environment', 'appearance', 'animations', 'layout', 'input', 'keybindings', 'rules')),
        *('arch-desktop/' + name + '.lua' for name in ('integration', 'applications', 'services')))
 ALLOWED = {*(HYPR + name for name in LUA), NOCT + 'config.toml',
-           NOCT + 'arch-desktop.toml', OVERRIDE, '.bashrc'}
+           NOCT + 'arch-desktop.toml', OVERRIDE, FONTCONF, KITTY, '.bashrc'}
 
 
 def check_environment():
@@ -136,7 +138,8 @@ def source(path):
 
 
 def build(home):
-    changes = {}
+    changes = {name: (source(PROFILE / name.removeprefix('.config/')), 0o600)
+               for name in (FONTCONF, KITTY)}
     # Only known files are managed; generated theme and local.lua remain untouched.
     for name in LUA:
         src = ROOT / 'config/hypr' / Path(name).name if name.startswith('arch-desktop/') else PROFILE / 'hyprland' / name

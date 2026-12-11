@@ -113,12 +113,12 @@ essential = {
     'SUPER+SPACE': 'noctalia msg panel-toggle launcher',
     'SUPER+ESCAPE': 'noctalia msg panel-toggle session',
     'SUPER+CTRL+L': 'noctalia msg session lock',
-    'SUPER+RETURN': 'alacritty',
+    'SUPER+RETURN': 'kitty',
     'SUPER+SHIFT+RETURN': 'brave',
     'SUPER+SHIFT+B': 'brave',
     'SUPER+SHIFT+ALT+B': 'brave --incognito',
     'SUPER+SHIFT+F': 'xdg-open',
-    'SUPER+SHIFT+N': 'alacritty -e nvim',
+    'SUPER+SHIFT+N': 'kitty nvim',
     'SUPER+W': 'hl.dsp.window.close()',
     'SUPER+Q': 'hl.dsp.window.close()',
     'SUPER+T': 'function()',
@@ -156,6 +156,13 @@ for key in ('A', 'C', 'X', 'V'):
 assert normalized.count('SUPER+CTRL+V') == 1
 assert 'hl.bind("SUPER + CTRL + V", hl.dsp.exec_cmd("noctalia msg panel-toggle clipboard"))' in binds
 assert 'local window = hl.get_active_window()' in binds
+assert 'class == "kitty" or class == "org.kovidgoyal.kitty"' in binds
+assert 'hl.env("TERMINAL", "kitty")' in (p / 'hypr/arch-desktop/integration.lua').read_text()
+assert 'scale    = 1' in (p / 'hypr/personal/monitors.lua').read_text()
+assert 'zoom_factor = 1' in (p / 'hypr/personal/appearance.lua').read_text()
+kitty = (p / 'kitty/kitty.conf').read_text().splitlines()
+assert 'font_family Maple Mono NF' in kitty
+assert 'disable_ligatures never' in kitty
 assert 'if not window then return end' in binds
 assert 'if terminal and (key == "A" or key == "X") then return end' in binds
 assert 'terminal and "CTRL + SHIFT" or "CTRL"' in binds
@@ -307,10 +314,12 @@ if command -v lua >/dev/null 2>&1; then
     lua "$ROOT/tests/test-laptop-lid.lua" "$stage/hypr/personal/monitors.lua"
     lua "$ROOT/tests/test-screen-controls.lua" "$stage/hypr/personal/keybindings.lua" "$stage/hypr/personal/monitors.lua"
     lua "$ROOT/tests/test-window-animations.lua" "$stage/hypr/personal/keybindings.lua" "$stage/hypr/personal/animations.lua"
+    lua "$ROOT/tests/test-terminal-clipboard.lua" "$stage/hypr/personal/keybindings.lua"
 elif command -v texlua >/dev/null 2>&1; then
     texlua "$ROOT/tests/test-laptop-lid.lua" "$stage/hypr/personal/monitors.lua"
     texlua "$ROOT/tests/test-screen-controls.lua" "$stage/hypr/personal/keybindings.lua" "$stage/hypr/personal/monitors.lua"
     texlua "$ROOT/tests/test-window-animations.lua" "$stage/hypr/personal/keybindings.lua" "$stage/hypr/personal/animations.lua"
+    texlua "$ROOT/tests/test-terminal-clipboard.lua" "$stage/hypr/personal/keybindings.lua"
 else
     printf 'SKIP: Lua interpreter not installed (mocked laptop lid test)\n'
 fi

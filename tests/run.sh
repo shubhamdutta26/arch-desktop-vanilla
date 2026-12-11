@@ -29,10 +29,10 @@ grep -Fxq "## $(cat VERSION)" CHANGELOG.md
 pass 'version'
 bash install.sh --plan > "$TMP/plan.out"
 grep -q 'noctalia-greeter' "$TMP/plan.out"
-grep -q 'alacritty' "$TMP/plan.out"
+grep -q 'kitty' "$TMP/plan.out"
 grep -q 'brave-bin' "$TMP/plan.out"
 if grep -Eiq 'phase[[:space:]]+[0-9]+' "$TMP/plan.out"; then fail 'obsolete development label in plan'; fi
-if grep -Eq '^  (kitty|brave-debloater|hyprpolkitagent|tuigreet|sddm|gdm|lightdm|hyprlock)$' "$TMP/plan.out"; then
+if grep -Eq '^  (brave-debloater|hyprpolkitagent|tuigreet|sddm|gdm|lightdm|hyprlock)$' "$TMP/plan.out"; then
     fail 'excluded package in plan'
 fi
 [[ ! -e $XDG_STATE_HOME ]]
@@ -114,12 +114,12 @@ source "$ROOT/modules/hyprland.sh"
 # shellcheck source=modules/desktop.sh
 source "$ROOT/modules/desktop.sh"
 render_hyprland tests/fixtures/hyprland.lua config/hypr/integration.lua "$TMP/hyprland.lua"
-grep -Fq 'local terminal = "alacritty"' "$TMP/hyprland.lua"
+grep -Fq 'local terminal = "kitty"' "$TMP/hyprland.lua"
 grep -Fq 'noctalia msg panel-toggle session' "$TMP/hyprland.lua"
 grep -Fq 'noctalia msg panel-toggle launcher' "$TMP/hyprland.lua"
 grep -Fq 'hl.exec_cmd("noctalia")' "$TMP/hyprland.lua"
 grep -Fq 'gaps_in = 5' "$TMP/hyprland.lua"
-if grep -Eq 'kitty|dolphin|hyprlauncher|hyprshutdown' "$TMP/hyprland.lua"; then fail 'alternate app retained'; fi
+if grep -Eq 'dolphin|hyprlauncher|hyprshutdown' "$TMP/hyprland.lua"; then fail 'alternate app retained'; fi
 pass 'upstream default config integration'
 expect_failure render_hyprland /dev/null config/hypr/integration.lua "$TMP/invalid.lua"
 pass 'unexpected upstream template rejected'
@@ -315,6 +315,17 @@ printf 'desktop\napps:defer-lazyvim\nintegration\nsecurity\n' > "$TMP/expected-s
 cmp -s "$TMP/stages" "$TMP/expected-stages"
 pass 'combined workflow order and deferred plugin bootstrap'
 (
+    desktop_install() { printf 'desktop\n'; }
+    apps_install() { printf 'apps:%s\n' "$1"; }
+    integration_install() { printf 'integration\n'; }
+    security_install() { printf 'security\n'; }
+    sudo() { printf '%s\n' "$*"; }
+    workflow_steps personal
+) > "$TMP/personal-stages"
+printf 'desktop\n-n pacman -Syu --needed --noconfirm noto-fonts noto-fonts-emoji noto-fonts-cjk\napps:defer-lazyvim\nintegration\nsecurity\n' > "$TMP/expected-personal-stages"
+cmp -s "$TMP/personal-stages" "$TMP/expected-personal-stages"
+pass 'official fallback packages are personal-only'
+(
     python3() { printf 'python:%s\n' "${1##*/}"; }
     bash() { printf 'bash:%s:%s\n' "${1##*/}" "$2"; }
     LOG_FILE=''
@@ -328,7 +339,7 @@ cmp -s "$TMP/vanilla-user-setup" "$TMP/expected-user-setup"
     LOG_FILE=''
     workflow_user_setup personal
 ) > "$TMP/personal-user-setup"
-printf '%s\n' 'Applying personal desktop profile before first login.' 'bash:apply-desktop.sh:--apply' >> "$TMP/expected-user-setup"
+printf '%s\n' 'python:install-personal-fonts.py' 'Applying personal desktop profile before first login.' 'bash:apply-desktop.sh:--apply' >> "$TMP/expected-user-setup"
 cmp -s "$TMP/personal-user-setup" "$TMP/expected-user-setup"
 pass 'combined user setup selects personal profile only when requested'
 # Exercise the same pipefail/errexit conditions as the full installer. Never run actual scripts.

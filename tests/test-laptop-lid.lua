@@ -32,7 +32,7 @@ local function load_module(lid, initial, verifying)
     end
     hl = {
         monitor = function(rule)
-            if rule.output == "" then return end -- original fallback
+            if rule.output == "" then assert(rule.scale == 1); return end -- default scale
             calls[#calls + 1] = rule
             for _, m in ipairs(monitors) do
                 if m.name == rule.output then m.enabled = not rule.disabled end
@@ -52,7 +52,7 @@ local function expect(n, name, disabled)
     assert(#calls == n, "unexpected monitor update count: " .. #calls)
     if n > 0 then
         assert(calls[n].output == name and calls[n].disabled == disabled)
-        assert(calls[n].scale == "auto" and calls[n].position == "auto")
+        assert(calls[n].scale == 1 and calls[n].position == "auto")
     end
 end
 load_module("closed", {panel("eDP-1", true), panel("DP-3", true), panel("HDMI-A-1", true)})

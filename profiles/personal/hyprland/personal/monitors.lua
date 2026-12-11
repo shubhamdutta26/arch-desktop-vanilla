@@ -4,7 +4,7 @@ hl.monitor({
     output   = "",
     mode     = "preferred",
     position = "auto",
-    scale    = "auto",
+    scale    = 1,
 })
 
 -- Clamshell mode: read the kernel's actual lid state, including when logging
@@ -59,7 +59,7 @@ local function sync_laptop_panel()
     for _, panel in ipairs(panels) do
         if panel.enabled == disable then
             hl.monitor({ output = panel.name, disabled = disable,
-                         mode = "preferred", position = "auto", scale = "auto" })
+                         mode = "preferred", position = "auto", scale = 1 })
         end
     end
 end

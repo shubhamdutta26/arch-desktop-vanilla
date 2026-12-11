@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Desktop installation deliberately supports clean TTY installations only.
-DESKTOP_PACKAGES=(hyprland noctalia noctalia-greeter greetd alacritty polkit)
+DESKTOP_PACKAGES=(hyprland noctalia noctalia-greeter greetd kitty polkit)
 
 desktop_plan() {
     printf 'Graphical desktop packages (plus base manifest and dependencies):\n'
@@ -53,7 +53,7 @@ desktop_install() (
     [[ -z ${NOCTALIA_CONFIG_HOME:-} && -z ${NOCTALIA_STATE_HOME:-} ]] || die 'Custom Noctalia paths are not supported by the desktop installer.'
     desktop_guard_user "$config" "$state"
     desktop_guard_greeter
-    for pkg in kitty brave-debloater hyprpolkitagent polkit-gnome polkit-kde-agent lxqt-policykit tuigreet greetd-tuigreet sddm gdm lightdm hyprlock swaylock waybar mako swaync; do
+    for pkg in brave-debloater hyprpolkitagent polkit-gnome polkit-kde-agent lxqt-policykit tuigreet greetd-tuigreet sddm gdm lightdm hyprlock swaylock waybar mako swaync; do
         if pacman -Q "$pkg" >/dev/null 2>&1; then die "Existing excluded package: $pkg. Use a fresh VM."; fi
     done
     work=$(mktemp -d)

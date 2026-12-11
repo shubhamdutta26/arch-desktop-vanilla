@@ -21,7 +21,7 @@ Noctalia owns `hypr/noctalia.lua` and regenerates it when the theme changes.
 The profile tolerates its absence on first login; generated colors take
 precedence over the portable fallback when present. Do not track that file.
 The captured first-login template selections are GTK3, GTK4, Hyprland and Qt.
-Alacritty remains the configured terminal; Starship initialization is independent
+Kitty is the configured terminal; Starship initialization is independent
 of Noctalia theme synchronization. LazyVim and Strata templates remain selected
 in the profile; actual template availability is determined by Noctalia.
 
@@ -236,7 +236,7 @@ on a disposable machine is required before using on a primary system.
 The personal profile checks readable ACPI lid state every 500 ms inside
 Hyprland. It disables internal eDP/LVDS/DSI panels when closed and an independent
 physical external output is enabled, and restores them with preferred mode,
-automatic placement and scale when reopened. If the final external output is
+automatic placement and 100% scale when reopened. If the final external output is
 removed or the lid state is unreadable, the internal panel is restored as a
 safety fallback. No external output rule or systemd-logind policy is changed.
 Desktop machines without a readable ACPI lid file do not start this timer.
@@ -249,3 +249,43 @@ The personal profile uses a neutral dark compositor background without Hyprland
 logo or splash text when Noctalia wallpaper surfaces are temporarily absent.
 This reduces visual distraction during output changes but does not animate
 physical display modesetting or guarantee flicker-free hotplug.
+
+## Typography (Phase 3.2a and terminal migration)
+
+The personal profile prefers Maple Mono NF for generic UI, sans-serif and
+monospace requests, with Noto Sans, Noto Sans Mono, Noto Serif and Noto Color
+Emoji fallbacks. Noto CJK provides additional language coverage. Explicit font
+choices remain available. The managed Fontconfig fragment is backed up and
+restored by `apply-desktop.sh`; other font configuration is not overwritten.
+Fontconfig requests contextual and standard ligatures for Maple; applications
+may ignore these features. Kitty explicitly uses Maple Mono NF with ligatures
+enabled; GTK and Qt application-specific settings are deferred to Phase 3.2c.
+
+Fresh personal installs install the official Noto packages and download the
+reviewed upstream Maple Mono NF 7.9 ZIP (SHA-256 pinned in the script). No AUR
+helper or third-party repository is used. Existing installations: from the
+repository root, as the ordinary user, run:
+
+```bash
+sudo pacman -Syu --needed noto-fonts noto-fonts-emoji noto-fonts-cjk
+python3 scripts/install-personal-fonts.py
+```
+
+Then preview and apply the personal profile from a logged-out local TTY.
+Check `fc-match sans-serif`, `fc-match system-ui`, `fc-match monospace`,
+`fc-match serif` and `fc-match emoji`. Restart applications. Fonts live under
+`~/.local/share/fonts/arch-desktop-maple-mono-nf-7.9`; an existing directory
+is retained rather than overwritten. Rollback of the desktop profile restores
+the Fontconfig fragment but does not uninstall fonts or Noto packages.
+Review any existing local Fontconfig overrides if matching differs.
+
+### Kitty and display defaults
+
+Both installers install Kitty from Arch Extra. The personal profile deploys
+`~/.config/kitty/kitty.conf` with Maple Mono NF, automatic weight/style selection,
+11 pt text and ligatures enabled. This file participates in profile backup and
+rollback; capture does not import arbitrary terminal settings. Kitty uses its
+own colors until the theme integration phase. The shared `TERMINAL` environment
+variable directs Noctalia terminal applications to Kitty. Manual monitor scale
+cycling is unchanged; personal fallback rules use 100% scale, and cursor zoom
+starts at 1x. Machine-specific `local.lua` overrides still take precedence.

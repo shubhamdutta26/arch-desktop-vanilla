@@ -24,14 +24,14 @@ hl.bind("SUPER + CTRL + O", hl.dsp.exec_cmd("noctalia msg panel-toggle control-c
 hl.bind("SUPER + CTRL + H", hl.dsp.exec_cmd("noctalia msg panel-toggle control-center system"))
 
 -- Phase 2.4: send clipboard shortcuts to the focused application only.
--- Alacritty uses Ctrl+Shift+C/V; never send Ctrl+C, Ctrl+A or Ctrl+X there.
+-- Kitty uses Ctrl+Shift+C/V; never send Ctrl+C, Ctrl+A or Ctrl+X there.
 local function clipboard_shortcut(key)
     return function()
         local window = hl.get_active_window()
         if not window then return end
         local class = (window.class or ""):lower()
         if class == "" then return end
-        local terminal = class == "alacritty" or class == "org.alacritty.alacritty"
+        local terminal = class == "kitty" or class == "org.kovidgoyal.kitty"
         if terminal and (key == "A" or key == "X") then return end
         local mods = terminal and "CTRL + SHIFT" or "CTRL"
         hl.dispatch(hl.dsp.send_shortcut({ mods = mods, key = key }))
@@ -44,12 +44,12 @@ hl.bind("SUPER + V", clipboard_shortcut("V"))
 hl.bind("SUPER + CTRL + V", hl.dsp.exec_cmd("noctalia msg panel-toggle clipboard"))
 
 -- Phase 2.1: application launching.
-hl.bind("SUPER + Return", hl.dsp.exec_cmd("alacritty"))
+hl.bind("SUPER + Return", hl.dsp.exec_cmd("kitty"))
 hl.bind("SUPER + SHIFT + Return", hl.dsp.exec_cmd("brave"))
 hl.bind("SUPER + SHIFT + B", hl.dsp.exec_cmd("brave"))
 hl.bind("SUPER + SHIFT + ALT + B", hl.dsp.exec_cmd("brave --incognito"))
 hl.bind("SUPER + SHIFT + F", hl.dsp.exec_cmd("xdg-open \"$HOME\""))
-hl.bind("SUPER + SHIFT + N", hl.dsp.exec_cmd("alacritty -e nvim"))
+hl.bind("SUPER + SHIFT + N", hl.dsp.exec_cmd("kitty nvim"))
 
 -- Phase 2.8: native calculator and activity monitor; no optional app dependencies.
 hl.bind("SUPER + SHIFT + Q", hl.dsp.exec_cmd("noctalia msg panel-toggle launcher /calc"))
