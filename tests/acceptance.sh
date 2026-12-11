@@ -61,10 +61,22 @@ check 'no excluded desktop packages' excluded_absent
 check 'Hyprland responds to IPC' hyprctl version
 check 'Noctalia running as current user' pgrep -u "$EUID" -x noctalia
 check 'Noctalia configuration validates' noctalia config validate
-for unit in greetd NetworkManager nftables; do
+for unit in greetd NetworkManager; do
     check "$unit service enabled" systemctl is-enabled --quiet "$unit.service"
     check "$unit service active" systemctl is-active --quiet "$unit.service"
 done
+# nftables loads kernel rules and may exit immediately (Type=oneshot).
+# Verify that it actually ran successfully, not that it stays active.
+nftables_load_ok() {
+    local started
+    started=$(systemctl show --property=ExecMainStartTimestampMonotonic --value nftables.service) || return 1
+    [[ $started =~ ^[1-9][0-9]*$ ]] || return 1
+    [[ $(systemctl show --property=Result --value nftables.service) == success ]] || return 1
+    [[ $(systemctl show --property=ExecMainCode --value nftables.service) == 1 ]] || return 1
+    [[ $(systemctl show --property=ExecMainStatus --value nftables.service) == 0 ]]
+}
+check 'nftables service enabled' systemctl is-enabled --quiet nftables.service
+check 'nftables rules loader completed successfully' nftables_load_ok
 check 'Bluetooth service enabled' systemctl is-enabled --quiet bluetooth.service
 if compgen -G '/sys/class/bluetooth/hci*' >/dev/null; then
     check 'Bluetooth service active' systemctl is-active --quiet bluetooth.service
