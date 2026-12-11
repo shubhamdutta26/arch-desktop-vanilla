@@ -160,6 +160,37 @@ grep -Fxq modified "$TMP/new-target"
 pass 'unmanaged application file protected'
 python3 tests/test_strata.py
 pass 'Strata signature, checksum and extraction tests'
+# shellcheck source=modules/strata.sh
+source "$ROOT/modules/strata.sh"
+(
+    export HOME="$TMP/portal-home"
+    mkdir -p "$HOME/.local/bin"
+    cat > "$HOME/.local/bin/strata" <<'MOCK'
+#!/usr/bin/env bash
+set -eu
+[[ $XDG_CURRENT_DESKTOP == Hyprland && $# == 1 && $1 == --install-portal ]]
+mkdir -p "$HOME/.config/xdg-desktop-portal" "$HOME/.local/share/xdg-desktop-portal/portals" "$HOME/.local/share/dbus-1/services"
+printf '[preferred]\ndefault=hyprland;gtk\norg.freedesktop.impl.portal.FileChooser=strata;hyprland;gtk;\n' > "$HOME/.config/xdg-desktop-portal/hyprland-portals.conf"
+printf 'fixture\n' > "$HOME/.local/share/xdg-desktop-portal/portals/strata.portal"
+printf 'fixture\n' > "$HOME/.local/share/dbus-1/services/org.freedesktop.impl.portal.desktop.strata.service"
+MOCK
+    chmod +x "$HOME/.local/bin/strata"
+    XDG_CURRENT_DESKTOP="tty" strata_configure_portal
+    # Even a successful command must not silently omit its registration files.
+    printf '#!/usr/bin/env bash\nexit 0\n' > "$HOME/.local/bin/strata"
+    rm "$HOME/.local/share/xdg-desktop-portal/portals/strata.portal"
+    if (strata_configure_portal) > "$TMP/portal-error" 2>&1; then fail 'missing portal registration accepted'; fi
+    grep -Fq 'registration files missing' "$TMP/portal-error"
+    printf '#!/usr/bin/env bash\nexit 1\n' > "$HOME/.local/bin/strata"
+    if (strata_configure_portal) > "$TMP/portal-error" 2>&1; then fail 'failed portal setup accepted'; fi
+    grep -Fq 'portal setup failed' "$TMP/portal-error"
+)
+pass 'Strata portal TTY selection and registration failure guards'
+
+python3 tests/test-user-path.py
+pass 'user PATH setup tests'
+python3 tests/test-strata-preferences.py
+pass 'Strata preferences and Noctalia defaults'
 python3 - <<'PYTEST'
 import json
 with open('config/brave/desktop.json') as f:

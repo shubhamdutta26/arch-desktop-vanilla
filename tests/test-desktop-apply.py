@@ -59,6 +59,18 @@ class ApplyTests(unittest.TestCase):
         self.assertEqual({n: self.read(n) for n in app.ALLOWED}, before)
         self.assertEqual(len(list(self.root.glob('backup-*'))), 2)
 
+    def test_strata_defaults_and_legacy_migration(self):
+        self.put(app.NOCT + 'arch-desktop.toml', app.LEGACY_INTEGRATION)
+        changes = app.build(self.home)
+        merged = tomllib.loads(changes[app.NOCT + 'config.toml'][0].decode())
+        self.assertFalse(merged['shell']['greeter_sync']['auto_sync'])
+        self.assertTrue(merged['shell']['polkit_agent'])
+        self.assertEqual(merged['theme']['templates']['community_ids'], ['lazyvim', 'strata'])
+        self.assertNotEqual(changes[app.NOCT + 'arch-desktop.toml'][0], app.LEGACY_INTEGRATION)
+        self.put(app.NOCT + 'arch-desktop.toml', app.LEGACY_INTEGRATION + b'# personal change\n')
+        with self.assertRaises(ValueError):
+            app.build(self.home)
+
     def test_screenshot_defaults_and_directory(self):
         changes = app.build(self.home)
         merged = tomllib.loads(changes[app.NOCT + 'config.toml'][0].decode())

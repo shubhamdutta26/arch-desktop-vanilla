@@ -27,7 +27,7 @@ The normal sudo timestamp is reused and refreshed during privileged stages;
 no sudoers changes. Under Arch's normal sudo timestamp policy initial sudo
 authentication should suffice, but a local custom policy can require another
 prompt or cause a noninteractive operation to fail. The installer invalidates
-its sudo timestamp before LazyVim plugin execution. No automatic reboot.
+its sudo timestamp before configuring the Strata file chooser and executing LazyVim plugins. No automatic reboot.
 The first boot and login are still manual.
 
 Before mutation the combined path checks existing configs/services, reviewed
@@ -77,7 +77,7 @@ update. Maintainers must review new Brave recipes promptly and distribute
 updated signed releases. Do not reuse a stale pinned browser as a long-term plan.
 Review Arch news before upgrades and reboot for kernel/security updates as
 appropriate. Updates to Strata and LazyVim are not automated by this command;
-use their independently reviewed upstream update process and record revisions.
+use Strata Settings > Updates for signed stable releases (see [Applications](APPLICATIONS.md#theme-and-updates)), and review LazyVim updates separately. Record revisions.
 No automatic unattended rolling system updates are enabled.
 
 ## Reproducibility

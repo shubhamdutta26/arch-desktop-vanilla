@@ -1,0 +1,5 @@
+# Fresh installation defaults; Strata owns this file after first launch.
+mode = "theme"
+theme = "noctalia"
+check_for_updates = true
+release_channel = "stable"

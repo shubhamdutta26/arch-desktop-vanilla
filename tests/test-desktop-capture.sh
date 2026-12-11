@@ -94,7 +94,8 @@ assert 'calendar' not in p
 assert 'widget' not in p['lockscreen_widgets']
 PY
 if grep -Eq 'SECRET-DO-NOT-CAPTURE|eDP-1' "$profile/noctalia/config.toml"; then exit 1; fi
-capture --noctalia-only | grep -q '0 profile file(s) would change'
+capture --noctalia-only > "$TMP/out"
+grep -Fq '0 profile file(s) would change' "$TMP/out"
 grep -qx 'legacy entry' "$XDG_CONFIG_HOME/hypr/hyprland.lua"
 grep -qx 'private state' "$XDG_STATE_HOME/state.toml"
 # Install only into the disposable fixture, never the real live config.
@@ -105,7 +106,8 @@ printf '\n-- personal edit\n' >> "$XDG_CONFIG_HOME/hypr/personal/appearance.lua"
 printf '%s\n' '-- generated' > "$XDG_CONFIG_HOME/hypr/noctalia.lua"
 printf '%s\n' '-- private local settings' > "$XDG_CONFIG_HOME/hypr/local.lua"
 printf '\n-- machine monitor edit\n' >> "$XDG_CONFIG_HOME/hypr/personal/monitors.lua"
-capture | grep -q 'WOULD UPDATE: profiles/personal/hyprland/personal/appearance.lua'
+capture > "$TMP/out"
+grep -Fq 'WOULD UPDATE: profiles/personal/hyprland/personal/appearance.lua' "$TMP/out"
 if cmp -s "$profile/hyprland/personal/appearance.lua" "$XDG_CONFIG_HOME/hypr/personal/appearance.lua"; then exit 1; fi
 capture --write
 cmp "$profile/hyprland/personal/appearance.lua" "$XDG_CONFIG_HOME/hypr/personal/appearance.lua"
