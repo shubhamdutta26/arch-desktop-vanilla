@@ -16,3 +16,7 @@ jobs:
         run: |
           command -v shellcheck
           bash tests/run.sh
+          bash tests/test-desktop-profile.sh
+          bash tests/test-desktop-capture.sh
+          python3 tests/test-desktop-apply.py
+          python3 tests/test-git-setup.py

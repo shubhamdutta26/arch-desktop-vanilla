@@ -1,0 +1,4 @@
+-- Copy to ~/.config/hypr/local.lua on the target PC, if needed.
+-- The portable monitor fallback works without this file.
+-- hl.monitor({ output = "DP-1", mode = "preferred", position = "auto", scale = 1 })
+-- hl.device({ name = "your-mouse-name", sensitivity = -0.5 })

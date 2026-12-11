@@ -2,6 +2,9 @@
 # Bootstrap and session utilities.
 sudo
 git
+github-cli
+less
+starship
 curl
 ca-certificates
 xdg-utils

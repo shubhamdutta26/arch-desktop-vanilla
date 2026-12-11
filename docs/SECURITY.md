@@ -53,6 +53,10 @@ sudo -l
 sudo ss -lntup
 ```
 
+The nftables unit may report `inactive (dead)` after a successful oneshot
+execution. This is normal without `RemainAfterExit=yes`. Check its exit status
+and inspect the live kernel rules; service status alone does not prove filtering.
+
 Review `sudo -l` for NOPASSWD or other unexpected privileges (the installer
 neither enforces nor rewrites the administrator's privilege policy). From a
 second test VM verify that a temporary listener is unreachable over both IPv4

@@ -1,17 +1,20 @@
 # Arch Desktop
 
 Minimal, vanilla, modular, security-focused Arch Linux + Hyprland + Noctalia.
-Status: **v0.6.1-dev**. Clean installation on physical hardware reported successful; full acceptance and release verification remain pending.
+Status: **v0.7.0-dev** (release preparation). A fresh personal installation
+on physical hardware has been reported working. See [release readiness](docs/RELEASE.md)
+for verified results and outstanding stable-release gates.
 
 ## Target
 
 Arch x86_64, standard Linux kernel, Bash, Hyprland, Noctalia (including native
 bar, launcher, notifications, locking, logout, wallpaper and clipboard), greetd
 with Noctalia Greeter, Strata, Brave Stable with managed policies, Alacritty,
-Neovim/LazyVim, PipeWire/WirePlumber, NetworkManager, BlueZ, Polkit with Noctalia's
+Neovim/LazyVim, Git and GitHub CLI, Starship (Bash prompt), PipeWire/WirePlumber, NetworkManager, BlueZ, Polkit with Noctalia's
 native agent, Hyprland/GTK portals, grim/slurp, wl-clipboard, power-profiles-daemon.
 No alternate greeter, locker, authentication agent, shell, bar or app launcher.
-No Kitty, brave-debloater, Brave Origin, custom themes or personal configuration.
+No Kitty, brave-debloater or Brave Origin in the base install. An optional
+[personal desktop profile](profiles/personal/README.md) is maintained separately.
 Essential dependencies may be pulled in by the selected packages.
 
 ## Quick start
@@ -19,12 +22,20 @@ Essential dependencies may be pulled in by the selected packages.
 Start with a fresh x86_64 Arch installation, the standard `linux` kernel,
 a working NetworkManager connection and an ordinary sudo-capable user.
 Use a local TTY, not SSH or an existing graphical session. Take a VM snapshot
-or a verified independent backup before installation. From the repository:
+or a verified independent backup before installation. In archinstall choose
+Minimal, standard `linux`, NetworkManager and a sudo-capable user; add `git sudo curl`.
+Clone the reviewed branch/tag of this repository before proceeding. From the repository:
 
 ```bash
 bash install.sh --check
 bash install.sh --install
 ```
+
+For the same installation with the tracked personal desktop, replace the last
+command with `bash install.sh --install --profile personal` (preview it with
+`bash install.sh --plan --profile personal`). Both combined modes configure
+Starship and portable Git defaults. Git identity and login are configured by
+the user, never stored in the installer.
 
 When installation completes successfully:
 
@@ -41,7 +52,9 @@ See [installation, updates and recovery](docs/INSTALLATION.md) for details.
 | --- | --- |
 | `bash install.sh` or `bash install.sh --check` | Check local prerequisites; no installation. |
 | `bash install.sh --plan` | Validate manifests and show planned components. |
-| `bash install.sh --install` | Install the complete desktop and applications. |
+| `bash install.sh --install` | Install the complete desktop and applications with vanilla appearance. |
+| `bash install.sh --install --profile personal` | Install everything and restore the personal profile before first login. |
+| `bash install.sh --plan --profile personal` | Preview the personalized installation without changes. |
 | `bash install.sh --update` | Upgrade official packages and the current reviewed Brave recipe on a completed installation. |
 | `bash install.sh --help` | Show all options. |
 | `bash install.sh --version` | Print the installer version. |
@@ -83,16 +96,67 @@ and verification are still pending.
 - LUKS2 and Secure Boot are separate base-install decisions, not automated here.
 - Arch rolling-release package manifests alone do not ensure identical versions.
 
+## Personal desktop profile
+
+See [profile capture, restoration and rollback](profiles/personal/README.md). The base
+installer applies this profile only when requested with `--install --profile personal`. On an existing desktop, preview with `bash scripts/apply-desktop.sh`;
+apply from a local TTY after logging out with `bash scripts/apply-desktop.sh --apply`.
+Both combined installations create `~/Pictures/Screenshots`; the personal profile
+also manages supported Noctalia screenshot output and widget rounding preferences.
+Capture your customized live desktop before testing a fresh personal installation.
+
+To save subsequent customizations, edit `~/.config/hypr/personal/` and use the
+Noctalia settings UI, then run from the repository:
+
+```bash
+bash scripts/capture-desktop.sh          # preview
+bash scripts/capture-desktop.sh --write  # save supported settings
+git diff -- profiles/personal/
+```
+
+Review the diff, commit and push manually. The personal install restores the
+tracked supported preferences; it does not clone user data, credentials,
+wallpapers, custom palettes or hardware-specific settings. On an existing
+installation use the standalone apply helper from a local TTY, not the installer.
+
+## Git configuration
+
+Both combined installations include `github-cli` and portable defaults from
+[`config/git/config`](config/git/config), installed in
+`~/.config/git/arch-desktop.conf` and included before your own settings in
+`~/.config/git/config`. Existing explicit values take precedence. To configure
+Git on an already installed system without reinstalling the desktop:
+
+```bash
+bash scripts/setup-git.sh          # preview
+bash scripts/setup-git.sh --apply  # back up and configure
+```
+
+Set your own identity with `git config --global user.name "YOUR NAME"` and
+`git config --global user.email "YOUR EMAIL"`; use `gh auth login` and
+`gh auth setup-git` when needed. Never commit credentials or identity to the
+shared defaults. See [Git configuration and recovery](docs/GIT.md).
+
 ## Testing
 
 `bash tests/run.sh` performs Bash syntax checks, manifest validation tests, CLI
 failure-path tests, OS fixture tests and private log tests. ShellCheck runs if
 installed; GitHub Actions requires it. CI is not an Arch installation test.
 
+Run the profile and Git fixture suites as well:
+
+```bash
+bash tests/test-desktop-profile.sh
+bash tests/test-desktop-capture.sh
+python3 tests/test-desktop-apply.py
+python3 tests/test-git-setup.py
+```
+
 For fresh-VM installation, post-reboot checks, failure recovery and release gates,
 see [native acceptance testing](docs/ACCEPTANCE.md). Run `bash tests/acceptance.sh`
 only after graphical login on the disposable test system.
 
 See [roadmap](ROADMAP.md), [sources](docs/SOURCES.md), and [changelog](CHANGELOG.md).
-This is a private project. Keep the repository private; review licensing and
-release trust before any future publication.
+This repository is public. Review every captured diff for private information.
+Public visibility is not a license grant; no project license has been selected
+in this snapshot. See [release readiness](docs/RELEASE.md) before stable publication.

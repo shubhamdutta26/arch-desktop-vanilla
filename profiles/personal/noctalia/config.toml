@@ -1,0 +1,112 @@
+# Portable Noctalia preferences; updated by capture-desktop.sh.
+
+["bar"."default"]
+"auto_hide" = false
+"background_opacity" = 0.95
+"border_width" = 1.0
+"capsule" = false
+"center" = ["clock"]
+"end" = ["tray", "network", "bluetooth", "volume", "brightness", "battery", "notifications", "control-center", "session"]
+"margin_edge" = 6
+"margin_ends" = 8
+"padding" = 10
+"position" = "top"
+"radius" = 0
+"reserve_space" = true
+"start" = ["launcher", "workspaces", "active_window"]
+"thickness" = 36
+"widget_spacing" = 8
+"capsule_radius" = 4.0
+
+["control_center"]
+"show_session_button" = true
+"show_shortcut_labels" = true
+"sidebar" = "compact"
+"sidebar_section" = "compact"
+"width" = 700
+
+["idle"."behavior"."lock"]
+"action" = "lock"
+"enabled" = true
+"timeout" = 180
+
+["idle"."behavior"."screen-off"]
+"action" = "screen_off"
+"enabled" = true
+"timeout" = 300
+
+["idle"."behavior"."suspend"]
+"action" = "lock_and_suspend"
+"enabled" = true
+"timeout" = 900
+
+["lockscreen"]
+"enabled" = true
+"grace_period_seconds" = 0
+"lock_before_suspend" = true
+
+["lockscreen_widgets"]
+"enabled" = false
+"schema_version" = 2
+"widget_order" = []
+
+["lockscreen_widgets"."grid"]
+"cell_size" = 16
+"major_interval" = 4
+"visible" = true
+
+["shell"]
+"clipboard_confirm_clear_history" = true
+"clipboard_enabled" = true
+"clipboard_history_max_entries" = 100
+"polkit_agent" = true
+"corner_radius_scale" = 0.0
+
+["shell"."greeter_sync"]
+"auto_sync" = true
+
+["shell"."screenshot"]
+"save_to_file" = true
+"format" = "png"
+"filename_pattern" = "%Y%m%d_%H%M%S_screenshot"
+"copy_to_clipboard" = true
+"freeze_screen" = true
+"show_cursor" = false
+"annotate" = false
+"directory" = "~/Pictures/Screenshots"
+
+["theme"]
+"builtin" = "Catppuccin"
+"mode" = "dark"
+"shell_mode" = "follow"
+"source" = "builtin"
+"sync_color_scheme" = true
+
+["theme"."templates"]
+"builtin_ids" = ["gtk3", "gtk4", "hyprland", "qt"]
+"community_ids" = ["lazyvim", "strata"]
+"enable_builtin_templates" = true
+"enable_community_templates" = true
+
+["widget"."bluetooth"]
+"peek" = true
+
+["widget"."clock"]
+"format" = "{:%a, %b %d · %-I:%M %p}"
+"tooltip_format" = "{:%A, %B %d, %Y}"
+
+["widget"."network"]
+"peek" = true
+
+["widget"."tray"]
+"drawer" = true
+"hidden" = ["nm-applet", "blueman"]
+
+["widget"."workspaces"]
+"style" = "regular"
+"capsule_radius" = 4.0
+"active_pill_size" = 1.0
+"inactive_pill_size" = 1.0
+
+["widget"."active_window"]
+"capsule_radius" = 4.0

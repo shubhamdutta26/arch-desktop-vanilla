@@ -16,7 +16,13 @@ bash install.sh --install
 sudo reboot
 ```
 
-`--install` runs desktop, apps, integration, security, and finally LazyVim.
+`--install` runs desktop, apps, integration, security, LazyVim and user setup
+(Starship and Git defaults). To install the tracked personal appearance as well,
+use `--install --profile personal` **instead** of `--install`. The profile
+is validated and restored after the base components, before the completion
+marker and first login. Preview with `--plan --profile personal`. No other
+action accepts `--profile`. Never run the combined installer again on an
+existing desktop; use the standalone profile and Git setup scripts instead.
 The normal sudo timestamp is reused and refreshed during privileged stages;
 no sudoers changes. Under Arch's normal sudo timestamp policy initial sudo
 authentication should suffice, but a local custom policy can require another
@@ -45,7 +51,7 @@ Verify sandbox behavior on the VM.
 
 Private state under `~/.local/state/arch-desktop/` records the package inventory
 before and after installation, the installer version and reviewed pins, the
-resulting LazyVim lockfile and the log location. A persistent `install.lock`
+resulting LazyVim lockfile, selected desktop profile and the log location. A persistent `install.lock`
 prevents repeated/concurrent combined installs and points at the installation
 record. A `complete` file is written only after every stage succeeds. It is not
 an automatic rollback mechanism or a backup of your files. If anything fails,
@@ -92,8 +98,8 @@ Maintainer: choose a signing key independently (never store private keys in
 Git). Review the tree and create a committed tag matching VERSION. For example:
 
 ```bash
-git tag -a v0.6.1-dev -m 'Development test release'
-bash scripts/sign-release.sh v0.6.1-dev YOUR_40_HEX_SIGNING_FINGERPRINT
+git tag -a v0.7.0-dev -m 'Development test release'
+bash scripts/sign-release.sh v0.7.0-dev YOUR_40_HEX_SIGNING_FINGERPRINT
 ```
 
 Upload the resulting archive and detached signature from `build/` to the
@@ -104,14 +110,13 @@ an independently trusted channel, and verify their provenance. The keyring
 must contain only trusted release keys. From a local trusted copy:
 
 ```bash
-bash bootstrap.sh OWNER/REPO v0.6.1-dev /absolute/path/to/trusted-release-keyring.gpg
+bash bootstrap.sh OWNER/REPO v0.7.0-dev /absolute/path/to/trusted-release-keyring.gpg
 ```
 
 The bootstrap downloads the exact versioned release archive and detached
 signature over HTTPS, verifies with gpgv before extraction, checks VERSION and
-runs the combined installer. No remote script is piped to Bash. The public repo,
-release key, and independently trusted bootstrap distribution have not been
-created. A signed archive does not establish that code is safe or current.
+runs the combined installer. No remote script is piped to Bash. The repository is public; an independently trusted release key and bootstrap
+distribution have not been verified. A signed archive does not establish that code is safe or current.
 
 ## Release acceptance checklist
 

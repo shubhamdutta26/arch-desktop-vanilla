@@ -1,0 +1,30 @@
+# Arch Desktop defaults. Personal identity and credentials belong in local Git settings.
+[core]
+    editor = nvim
+    pager = less
+    autocrlf = input
+[init]
+    defaultBranch = main
+[pull]
+    rebase = true
+[push]
+    default = simple
+    autoSetupRemote = true
+[fetch]
+    prune = true
+[color]
+    ui = auto
+[diff]
+    algorithm = histogram
+[merge]
+    conflictStyle = zdiff3
+[rerere]
+    enabled = true
+[alias]
+    st = status
+    co = checkout
+    br = branch
+    ci = commit
+    lg = log --graph --oneline --decorate --all
+    last = log -1 HEAD
+    unstage = restore --staged

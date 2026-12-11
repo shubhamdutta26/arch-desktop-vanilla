@@ -1,0 +1,28 @@
+-- Personal desktop profile. Installer integration is staged separately.
+require("personal.monitors")
+require("personal.environment")
+require("personal.appearance")
+require("personal.animations")
+require("personal.layout")
+require("personal.input")
+require("personal.keybindings")
+require("personal.rules")
+
+require("arch-desktop.integration")
+require("arch-desktop.applications")
+require("arch-desktop.services")
+
+-- Noctalia generates this module; apply the palette after the base colors.
+-- The first login may not have generated it yet. Ignore only a missing module.
+local ok, theme = pcall(require, "noctalia")
+if ok then
+    require("noctalia").apply_theme()
+elseif not tostring(theme):find("module 'noctalia' not found", 1, true) then
+    error(theme)
+end
+
+-- Optional machine-specific overrides, installed locally and never captured.
+local local_ok, local_config = pcall(require, "local")
+if not local_ok and not tostring(local_config):find("module 'local' not found", 1, true) then
+    error(local_config)
+end

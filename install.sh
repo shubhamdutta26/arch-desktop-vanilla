@@ -44,6 +44,7 @@ Usage: bash install.sh [--check | --plan | --install | --update | --install-desk
   --check    Validate manifests and local Arch prerequisites (default).
              Writes only a private user-state log; no sudo or network calls.
   --plan     Display planned components and validate manifests; no log.
+             Add --profile personal to preview the personal desktop.
   --install-desktop  Install the graphical desktop only, on a fresh Arch system from a TTY.
   --install-apps     Install applications after the desktop, before reboot (reviewed pins required).
   --install-integration  Configure hardware and services after applications, before reboot.
@@ -52,16 +53,32 @@ Usage: bash install.sh [--check | --plan | --install | --update | --install-desk
   --help     Show this help.
   --version  Show installer version.
   --install  Run all components on a fresh Arch system from a local TTY.
+             Add --profile personal to restore the tracked desktop before first boot.
              Use a disposable test system or take a verified backup first.
 HELP
 }
 
 main() {
-    if (( $# > 1 )); then die 'Expected at most one argument.'; fi
-    case "${1:---check}" in
+    local action=${1:---check} profile=vanilla
+    if (( $# > 1 )); then
+        if (( $# != 3 )) || [[ $action != --install && $action != --plan ]] || [[ $2 != --profile || $3 != personal ]]; then
+            die 'Use --profile personal only after --install or --plan.'
+        fi
+        profile=personal
+    fi
+    case "$action" in
         --help|-h) usage ;;
         --version) cat "$ROOT/VERSION" ;;
-        --plan) validate_manifests "$ROOT/packages"; show_plan "$ROOT/packages"; desktop_plan; apps_plan; hardware_plan; security_plan; printf "\nInstallation workflow: combined setup, inventory and recovery record.\n" ;;
+        --plan)
+            validate_manifests "$ROOT/packages"; show_plan "$ROOT/packages"
+            desktop_plan; apps_plan; hardware_plan; security_plan
+            printf '\nInstallation workflow: combined setup, inventory and recovery record.\n'
+            printf 'Desktop profile: %s\n' "$profile"
+            printf 'User setup: Screenshots folder, Starship Bash prompt and Git defaults.\n'
+            if [[ $profile == personal ]]; then
+                printf 'Restore and validate the tracked desktop profile before first login; save private backups.\n'
+            fi
+            ;;
         --check)
             (( EUID != 0 )) || die 'Run as your normal user, not root or sudo.'
             init_log
@@ -119,7 +136,7 @@ main() {
             validate_manifests "$ROOT/packages"
             preflight
             security_package_policy
-            workflow_install
+            workflow_install "$profile"
             ;;
         *) die 'Unknown argument. Use --help.' ;;
     esac

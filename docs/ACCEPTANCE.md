@@ -47,8 +47,8 @@ On the development workstation, from the reviewed repository checkout:
 git status --short
 git rev-parse HEAD
 git archive --format=tar.gz --prefix=arch-desktop/ \
-    -o "$HOME/Downloads/arch-desktop-v0.6.1-dev.tar.gz" HEAD
-sha256sum "$HOME/Downloads/arch-desktop-v0.6.1-dev.tar.gz"
+    -o "$HOME/Downloads/arch-desktop-source.tar.gz" HEAD
+sha256sum "$HOME/Downloads/arch-desktop-source.tar.gz"
 ```
 
 Transfer the archive into the guest using your hypervisor or a read-only
@@ -57,7 +57,7 @@ In the guest, compare the digest with the one recorded on the host, then:
 
 ```bash
 mkdir -p ~/Projects
-tar -xzf ~/arch-desktop-v0.6.1-dev.tar.gz -C ~/Projects
+tar -xzf ~/arch-desktop-source.tar.gz -C ~/Projects
 cd ~/Projects/arch-desktop
 bash tests/run.sh
 bash install.sh --version
@@ -230,6 +230,32 @@ TTY run `bash install.sh --install` once. After it returns success, reboot and
 run `bash tests/acceptance.sh` from the graphical session. Check that the
 installation record is complete and no manual intervention beyond normal sudo
 authentication was needed. Preserve any failure log. Do not rerun the combined
-installer on the manually recovered first test system. A clean retest remains
-required; the earlier successful graphical login did not prove unattended
-installation.
+installer on the manually recovered first test system. A subsequent fresh personal installation has been reported working. Record
+full native results for the exact release revision; the earlier successful
+graphical login alone did not prove unattended installation.
+
+## Personal desktop acceptance before stable release
+
+Capture the intended live profile, review its diff, and commit it before
+exporting the tested revision. Run the full existing acceptance matrix on
+two independent clean snapshots: one with `bash install.sh --install`, and
+one with `bash install.sh --install --profile personal`. Do not run the
+second mode on top of the first. In both, verify `~/Pictures/Screenshots`
+exists, `starship --version`, `gh --version`, Git defaults and Bash startup.
+On the personal installation additionally check:
+
+- Window gaps, corner rounding, keybindings, bar layout, global panel radius,
+  workspace indicators and active-window widget against the captured profile.
+- Print Screen shortcuts (if captured), selection and annotation editor, saving
+  to the Screenshots directory, file format and clipboard. Test window capture
+  only if supported by the compositor.
+- Native `noctalia config validate` and `hyprctl configerrors`.
+- Capture preview immediately after first login reports no unexpected changes;
+  investigate GUI defaults or version differences rather than silently committing.
+- Preview and apply again from a local TTY; check repeatability. Save a known
+  configuration change, then exercise rollback with the recorded backup ID
+  on a disposable installed snapshot. Verify existing screenshots survive.
+
+The screenshot directory is not a backup target and rollback never deletes it.
+Record results; do not mark the release stable until the relevant native gates
+pass.
