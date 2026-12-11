@@ -1,7 +1,9 @@
 # Arch Desktop
 
 Minimal, vanilla, modular, security-focused Arch Linux + Hyprland + Noctalia.
-Status: **v0.6.1-dev**. Clean installation on physical hardware reported successful; full acceptance and release verification remain pending.
+Status: **v0.7.0-dev** (release preparation). A fresh personal installation
+on physical hardware has been reported working. See [release readiness](docs/RELEASE.md)
+for verified results and outstanding stable-release gates.
 
 ## Target
 
@@ -20,7 +22,9 @@ Essential dependencies may be pulled in by the selected packages.
 Start with a fresh x86_64 Arch installation, the standard `linux` kernel,
 a working NetworkManager connection and an ordinary sudo-capable user.
 Use a local TTY, not SSH or an existing graphical session. Take a VM snapshot
-or a verified independent backup before installation. From the repository:
+or a verified independent backup before installation. In archinstall choose
+Minimal, standard `linux`, NetworkManager and a sudo-capable user; add `git sudo curl`.
+Clone the reviewed branch/tag of this repository before proceeding. From the repository:
 
 ```bash
 bash install.sh --check
@@ -101,6 +105,20 @@ Both combined installations create `~/Pictures/Screenshots`; the personal profil
 also manages supported Noctalia screenshot output and widget rounding preferences.
 Capture your customized live desktop before testing a fresh personal installation.
 
+To save subsequent customizations, edit `~/.config/hypr/personal/` and use the
+Noctalia settings UI, then run from the repository:
+
+```bash
+bash scripts/capture-desktop.sh          # preview
+bash scripts/capture-desktop.sh --write  # save supported settings
+git diff -- profiles/personal/
+```
+
+Review the diff, commit and push manually. The personal install restores the
+tracked supported preferences; it does not clone user data, credentials,
+wallpapers, custom palettes or hardware-specific settings. On an existing
+installation use the standalone apply helper from a local TTY, not the installer.
+
 ## Git configuration
 
 Both combined installations include `github-cli` and portable defaults from
@@ -125,10 +143,20 @@ shared defaults. See [Git configuration and recovery](docs/GIT.md).
 failure-path tests, OS fixture tests and private log tests. ShellCheck runs if
 installed; GitHub Actions requires it. CI is not an Arch installation test.
 
+Run the profile and Git fixture suites as well:
+
+```bash
+bash tests/test-desktop-profile.sh
+bash tests/test-desktop-capture.sh
+python3 tests/test-desktop-apply.py
+python3 tests/test-git-setup.py
+```
+
 For fresh-VM installation, post-reboot checks, failure recovery and release gates,
 see [native acceptance testing](docs/ACCEPTANCE.md). Run `bash tests/acceptance.sh`
 only after graphical login on the disposable test system.
 
 See [roadmap](ROADMAP.md), [sources](docs/SOURCES.md), and [changelog](CHANGELOG.md).
-This is a private project. Keep the repository private; review licensing and
-release trust before any future publication.
+This repository is public. Review every captured diff for private information.
+Public visibility is not a license grant; no project license has been selected
+in this snapshot. See [release readiness](docs/RELEASE.md) before stable publication.

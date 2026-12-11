@@ -20,14 +20,19 @@ there is no duplicate source of truth. The stage helper assembles both.
 Noctalia owns `hypr/noctalia.lua` and regenerates it when the theme changes.
 The profile tolerates its absence on first login; generated colors take
 precedence over the portable fallback when present. Do not track that file.
-The template selections (including Kitty) are retained from the audit;
-Alacritty remains the configured terminal.
+The captured first-login template selections are GTK3, GTK4, Hyprland and Qt.
+Alacritty remains the configured terminal; Starship initialization is independent
+of Noctalia theme synchronization. LazyVim and Strata templates remain selected
+in the profile; actual template availability is determined by Noctalia.
 
 Noctalia loads GUI overrides from its state directory (typically
 `~/.local/state/noctalia/settings.toml`) after the TOML configuration.
 The capture helper uses the native merged user configuration export, with
 credentials omitted, and copies only explicitly supported appearance fields.
 The restore helper removes conflicting managed keys from stale GUI overrides.
+Capture can report zero changes while restore still proposes consolidating managed
+values into the base TOML and removing GUI overrides. Compare effective settings
+after login; a nonzero restore preview alone is not proof of a broken profile.
 No state files, user-specific paths or display placement are committed here.
 
 ## Validate without applying
@@ -121,9 +126,9 @@ configuration:
 python3 scripts/desktop_preferences.py
 ```
 
-In `~/.config/hypr/personal/keybindings.lua`, add the following only if not
-already assigned. Do not duplicate `Super + Shift + S`, which is the existing
-move-to-scratchpad shortcut.
+The tracked personal keybindings include these screenshot shortcuts. If adding
+them to another configuration, first check for existing bindings.
+`Super + Shift + S` remains reserved for moving a window to the scratchpad.
 
 ```lua
 hl.bind("Print", hl.dsp.exec_cmd("noctalia msg screenshot-region --annotate"))

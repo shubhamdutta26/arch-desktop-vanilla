@@ -1,6 +1,11 @@
 # Changelog
 
-## Unreleased
+## 0.7.0-dev
+
+- Add modular personal Hyprland and Noctalia profiles with portable preferences.
+- Fix native acceptance for the nftables oneshot loader; live rule inspection remains required.
+- Retain the scratchpad shortcut and remove its duplicate screenshot binding.
+- Remove tracked Python bytecode; document public-repository hygiene and release gates.
 
 - Create a private screenshot output directory when missing; retain existing files.
 - Extend portable Noctalia capture and restoration to include corner radii, workspace pill sizes and screenshot output preferences.

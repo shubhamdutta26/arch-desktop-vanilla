@@ -24,7 +24,8 @@ help_output=$(bash install.sh --help)
 grep -Fxq "Arch Desktop Installer ($(cat VERSION))" <<< "$help_output"
 if grep -Eiq 'phase[[:space:]]+[0-9]+' <<< "$help_output"; then fail 'obsolete development label in help'; fi
 pass 'help'
-[[ $(bash install.sh --version) == 0.6.1-dev ]]
+[[ $(bash install.sh --version) == "$(cat VERSION)" ]]
+grep -Fxq "## $(cat VERSION)" CHANGELOG.md
 pass 'version'
 bash install.sh --plan > "$TMP/plan.out"
 grep -q 'noctalia-greeter' "$TMP/plan.out"
@@ -315,7 +316,7 @@ source "$ROOT/modules/brave.sh"
 )
 pass 'current Brave revision enforcement'
 expect_failure bash install.sh --update --plan
-expect_failure bash scripts/bootstrap.sh invalid v0.6.1-dev /nonexistent
+expect_failure bash scripts/bootstrap.sh invalid "v$(cat VERSION)" /nonexistent
 expect_failure bash scripts/sign-release.sh v1.0.0 0123456789012345678901234567890123456789
 pass 'update argument and release signing guards'
 grep -Fq -- '--property=NoNewPrivileges=yes' modules/brave.sh

@@ -24,6 +24,16 @@ assert 'widget' not in c['lockscreen_widgets']
 assert not c['lockscreen_widgets']['enabled']
 assert 'eDP-1' not in (p / 'noctalia/config.toml').read_text()
 assert 'epic-mouse-v1' not in (p / 'hypr/personal/input.lua').read_text()
+# Regression: screenshot shortcut must not also trigger the scratchpad move.
+import re
+binds = (p / 'hypr/personal/keybindings.lua').read_text()
+keys = re.findall(r'hl\.bind\(\s*(mainMod\s*\.\.\s*)?"([^"]+)"', binds)
+normalized = [('SUPER' if mod else '') + key for mod, key in keys]
+normalized = [re.sub(r'\s+', '', key).upper() for key in normalized]
+assert normalized.count('SUPER+SHIFT+S') == 1, 'duplicate or missing scratchpad shortcut'
+assert 'special:magic' in binds
+for key in ('PRINT', 'SHIFT+PRINT', 'CTRL+PRINT'):
+    assert normalized.count(key) == 1, f'duplicate or missing screenshot shortcut: {key}'
 PY
 if command -v luac >/dev/null 2>&1; then
     while IFS= read -r -d '' file; do

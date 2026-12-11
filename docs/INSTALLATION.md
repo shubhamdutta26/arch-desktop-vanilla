@@ -98,8 +98,8 @@ Maintainer: choose a signing key independently (never store private keys in
 Git). Review the tree and create a committed tag matching VERSION. For example:
 
 ```bash
-git tag -a v0.6.1-dev -m 'Development test release'
-bash scripts/sign-release.sh v0.6.1-dev YOUR_40_HEX_SIGNING_FINGERPRINT
+git tag -a v0.7.0-dev -m 'Development test release'
+bash scripts/sign-release.sh v0.7.0-dev YOUR_40_HEX_SIGNING_FINGERPRINT
 ```
 
 Upload the resulting archive and detached signature from `build/` to the
@@ -110,14 +110,13 @@ an independently trusted channel, and verify their provenance. The keyring
 must contain only trusted release keys. From a local trusted copy:
 
 ```bash
-bash bootstrap.sh OWNER/REPO v0.6.1-dev /absolute/path/to/trusted-release-keyring.gpg
+bash bootstrap.sh OWNER/REPO v0.7.0-dev /absolute/path/to/trusted-release-keyring.gpg
 ```
 
 The bootstrap downloads the exact versioned release archive and detached
 signature over HTTPS, verifies with gpgv before extraction, checks VERSION and
-runs the combined installer. No remote script is piped to Bash. The public repo,
-release key, and independently trusted bootstrap distribution have not been
-created. A signed archive does not establish that code is safe or current.
+runs the combined installer. No remote script is piped to Bash. The repository is public; an independently trusted release key and bootstrap
+distribution have not been verified. A signed archive does not establish that code is safe or current.
 
 ## Release acceptance checklist
 

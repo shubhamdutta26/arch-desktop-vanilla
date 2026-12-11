@@ -75,4 +75,3 @@ hl.bind("XF86AudioPrev", hl.dsp.exec_cmd("playerctl previous"), { locked = true 
 hl.bind("Print", hl.dsp.exec_cmd("noctalia msg screenshot-region --annotate"))
 hl.bind("SHIFT + Print", hl.dsp.exec_cmd("noctalia msg screenshot-fullscreen"))
 hl.bind("CTRL + Print", hl.dsp.exec_cmd("noctalia msg screenshot-window --annotate"))
-hl.bind("SUPER + SHIFT + S", hl.dsp.exec_cmd("noctalia msg screenshot-region --annotate"))
