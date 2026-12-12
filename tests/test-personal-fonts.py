@@ -63,9 +63,13 @@ class FontTests(unittest.TestCase):
     def test_xml_features_and_aliases(self):
         root = ET.parse(CONF).getroot()
         aliases = {a.findtext('family'): a.findtext('prefer/family') for a in root.findall('alias')}
-        self.assertEqual(aliases['sans-serif'], fonts.FAMILY)
+        self.assertEqual(aliases['sans-serif'], 'Noto Sans')
         self.assertEqual(aliases['monospace'], fonts.FAMILY)
-        self.assertEqual(aliases['system-ui'], fonts.FAMILY)
+        self.assertEqual(aliases['system-ui'], 'Noto Sans')
+        self.assertEqual(aliases['system'], 'Noto Sans')
+        for alias in root.findall('alias'):
+            if alias.findtext('family') in ('sans-serif', 'system-ui', 'system'):
+                self.assertNotIn(fonts.FAMILY, [f.text for f in alias.findall('prefer/family')])
         self.assertEqual(aliases['serif'], 'Noto Serif')
         self.assertEqual(aliases['emoji'], 'Noto Color Emoji')
         self.assertEqual(root.findtext('match/test/string'), fonts.FAMILY)
@@ -77,8 +81,8 @@ class FontTests(unittest.TestCase):
         target.mkdir(parents=True)
         shutil.copyfile(CONF, target / CONF.name)
         env = dict(os.environ, XDG_CONFIG_HOME=str(self.home))
-        for generic, expected in [('sans-serif', fonts.FAMILY), ('monospace', fonts.FAMILY),
-                                  ('system-ui', fonts.FAMILY), ('serif', 'Noto Serif'), ('emoji', 'Noto Color Emoji')]:
+        for generic, expected in [('sans-serif', 'Noto Sans'), ('monospace', fonts.FAMILY),
+                                  ('system-ui', 'Noto Sans'), ('system', 'Noto Sans'), ('serif', 'Noto Serif'), ('emoji', 'Noto Color Emoji')]:
             result = subprocess.run(['fc-pattern', '-c', '-f', '%{family}', generic], env=env,
                                     capture_output=True, text=True, check=True)
             self.assertFalse(result.stderr, result.stderr)

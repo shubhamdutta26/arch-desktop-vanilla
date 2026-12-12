@@ -13,7 +13,7 @@ SCREENSHOT_SETTING = '~/' + SCREENSHOT_DIR
 # The screenshot path is intentionally fixed and portable; do not export local paths.
 EXTRA = {
     'bar.default': {'capsule_radius': 4.0},
-    'shell': {'corner_radius_scale': 0.0},
+    'shell': {'corner_radius_scale': 0.0, 'font_family': 'Maple Mono NF'},
     'shell.animation': {'enabled': True, 'speed': 1.2},
     'widget.workspaces': {'style': 'regular', 'capsule_radius': 4.0,
                           'active_pill_size': 1.0, 'inactive_pill_size': 1.0},

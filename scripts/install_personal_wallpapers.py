@@ -38,9 +38,9 @@ def plan_wallpapers(home, source):
                     raise ValueError(f'Expected wallpaper file: {dest}')
                 continue  # Never overwrite a local image, even at the default path.
             files.append((relative, path))
-    default = source / 'default.png'
+    default = source / 'nord/astronaut.png'
     if default.is_symlink() or not default.is_file() or default.stat().st_size == 0:
-        raise ValueError('Expected nonempty wallpapers/default.png')
+        raise ValueError('Expected nonempty wallpapers/nord/astronaut.png')
     return sorted(files)
 
 

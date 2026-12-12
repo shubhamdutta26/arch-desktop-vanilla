@@ -56,6 +56,7 @@
 "visible" = true
 
 ["shell"]
+"font_family" = "Maple Mono NF"
 "clipboard_confirm_clear_history" = true
 "clipboard_enabled" = true
 "clipboard_history_max_entries" = 100
@@ -143,16 +144,10 @@
 "transition_duration" = 800
 
 ["wallpaper"."default"]
-"path" = "~/Pictures/Wallpapers/default.png"
+"path" = "~/Pictures/Wallpapers/nord/astronaut.png"
 
 ["wallpaper"."automation"]
 "enabled" = false
-
-[[wallpaper.favorite]]
-path = "~/Pictures/Wallpapers/default.png"
-theme_mode = "dark"
-palette_source = "builtin"
-builtin_palette = "Nord"
 
 [[wallpaper.favorite]]
 path = "~/Pictures/Wallpapers/nord/astronaut.png"

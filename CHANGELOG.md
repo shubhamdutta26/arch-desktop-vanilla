@@ -2,6 +2,10 @@
 
 ## 0.7.0-dev
 
+- Personal profile: restore proportional Noto Sans generic UI and web font defaults while retaining Maple Mono NF for monospace and explicit desktop typography. Leave Brave preferences unchanged; browser rendering acceptance pending.
+
+- Personal profile: use nord/astronaut.png as the initial desktop and greeter wallpaper; remove the redundant root wallpaper preset (six favorites remain). Existing user wallpapers are not automatically deleted.
+
 - Personal profile: use 1-pixel theme-aware window borders and center floating windows at 75% of logical monitor dimensions on Super+T; preserve gaps, opacity, shadow, blur and existing fullscreen and resize shortcuts. Native visual acceptance pending.
 
 - Personal profile: seed first-login Nord appearance in mutable Sync state, enable native automatic greeter synchronization with the official per-user constrained authorization, and ship seven portable wallpaper/theme favorites. Live dynamic synchronization and favorite selection accepted; clean VM validation pending.

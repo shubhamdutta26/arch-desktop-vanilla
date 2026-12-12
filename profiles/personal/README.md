@@ -252,14 +252,17 @@ physical display modesetting or guarantee flicker-free hotplug.
 
 ## Typography (Phase 3.2a and terminal migration)
 
-The personal profile prefers Maple Mono NF for generic UI, sans-serif and
-monospace requests, with Noto Sans, Noto Sans Mono, Noto Serif and Noto Color
-Emoji fallbacks. Noto CJK provides additional language coverage. Explicit font
-choices remain available. The managed Fontconfig fragment is backed up and
+The personal profile uses Noto Sans for generic sans-serif, system-ui and
+system requests, and Maple Mono NF for monospace (with Noto Sans Mono fallback).
+Noto Serif, Noto Color Emoji and Noto CJK remain available. This avoids forcing
+monospaced typography into Brave websites and other proportional text. Noctalia
+explicitly selects Maple Mono NF; GTK, Qt, Kitty and the greeter retain their
+explicit Maple settings. Brave preferences and website font choices are not
+modified. Other applications relying on generic UI fonts may use Noto Sans. The managed Fontconfig fragment is backed up and
 restored by `apply-desktop.sh`; other font configuration is not overwritten.
 Fontconfig requests contextual and standard ligatures for Maple; applications
 may ignore these features. Kitty explicitly uses Maple Mono NF with ligatures
-enabled; GTK and Qt application-specific settings are deferred to Phase 3.2c.
+enabled; GTK and Qt application-specific settings are described below.
 
 Fresh personal installs install the official Noto packages and download the
 reviewed upstream Maple Mono NF 7.9 ZIP (SHA-256 pinned in the script). No AUR
@@ -379,7 +382,7 @@ validation remain Phase 3.10 acceptance gates; neither is claimed as passed.
 Noctalia remains the sole wallpaper manager. Personal deployment copies images
 from the repository's root `wallpapers/` into `~/Pictures/Wallpapers`, retaining
 subdirectories. Existing files are never overwritten or removed; unsafe paths
-are rejected. The collection must include `default.png`. On first login the
+are rejected. The collection must include `nord/astronaut.png`. On first login the
 profile selects that image and Nord Dark, with crop fill, an 800 ms fade and
 rotation disabled. Existing wallpaper choices in configuration or GUI state
 are retained. The user may change the wallpaper via Super+Ctrl+W.
@@ -388,7 +391,7 @@ On an existing desktop, run as the normal user from the repository:
 
 ```bash
 python3 scripts/install_personal_wallpapers.py
-noctalia msg wallpaper-set "$HOME/Pictures/Wallpapers/default.png"
+noctalia msg wallpaper-set "$HOME/Pictures/Wallpapers/nord/astronaut.png"
 ```
 
 The image copy is independent of configuration rollback: copied wallpaper assets
@@ -464,7 +467,7 @@ To revoke the grant: `sudo noctalia-greeter passwordless-sync disable "$USER"`.
 Disable Auto-Sync in Noctalia settings if you do not want prompted synchronization.
 No username, monitor connector, display scale or mutable `sync.toml` is tracked.
 
-Seven portable wallpaper favorites are provided: Nord, Gruvbox and Catppuccin
+Six portable wallpaper favorites are provided: Nord, Gruvbox and Catppuccin
 Dark presets matching the repository folders. Select favorites from the wallpaper
 picker to restore wallpaper and palette together; choosing a palette alone does
 not change the wallpaper. Existing local favorites and GUI overrides are retained

@@ -144,7 +144,7 @@ class ApplyTests(unittest.TestCase):
     def test_wallpaper_favorites_preserved(self):
         changes = app.build(self.home)
         merged = tomllib.loads(changes[app.NOCT + 'config.toml'][0].decode())
-        self.assertEqual(len(merged['wallpaper']['favorite']), 7)
+        self.assertEqual(len(merged['wallpaper']['favorite']), 6)
         self.put(app.OVERRIDE, b'[wallpaper]\nfavorite = []\n')
         changes = app.build(self.home)
         self.assertNotIn(app.OVERRIDE, changes)
@@ -157,7 +157,7 @@ class ApplyTests(unittest.TestCase):
         changes = app.build(self.home)
         merged = tomllib.loads(changes[app.NOCT + 'config.toml'][0].decode())
         self.assertEqual(merged['wallpaper']['directory'], '~/Pictures/Wallpapers')
-        self.assertEqual(merged['wallpaper']['default']['path'], '~/Pictures/Wallpapers/default.png')
+        self.assertEqual(merged['wallpaper']['default']['path'], '~/Pictures/Wallpapers/nord/astronaut.png')
         self.assertEqual(tomllib.loads(changes[app.OVERRIDE][0].decode()),
                          {'wallpaper': {'default': {'path': '/local/selected.jpg'}}})
         path = app.wallpaper_path(self.home)
@@ -172,8 +172,8 @@ class ApplyTests(unittest.TestCase):
     def test_wallpaper_asset_installation(self):
         source = self.home / 'fixture-assets'
         source.mkdir()
-        (source / 'default.png').write_bytes(b'default fixture')
         (source / 'nord').mkdir()
+        (source / 'nord/astronaut.png').write_bytes(b'default fixture')
         (source / 'nord/sky.jpg').write_bytes(b'wallpaper fixture')
         (source / 'README.md').write_text('ignored')
         files = app.plan_wallpapers(self.home, source)
@@ -183,15 +183,15 @@ class ApplyTests(unittest.TestCase):
         dest = app.wallpaper_path(self.home)
         self.assertEqual((dest / 'nord/sky.jpg').read_bytes(), b'wallpaper fixture')
         self.assertFalse((dest / 'README.md').exists())
-        (dest / 'default.png').write_bytes(b'local choice')
+        (dest / 'nord/astronaut.png').write_bytes(b'local choice')
         self.assertEqual(app.plan_wallpapers(self.home, source), [])
-        self.assertEqual((dest / 'default.png').read_bytes(), b'local choice')
-        (source / 'bad.png').symlink_to(source / 'default.png')
+        self.assertEqual((dest / 'nord/astronaut.png').read_bytes(), b'local choice')
+        (source / 'bad.png').symlink_to(source / 'nord/astronaut.png')
         with self.assertRaises(ValueError):
             app.plan_wallpapers(self.home, source)
         (source / 'bad.png').unlink()
         (dest / 'nord/sky.jpg').unlink()
-        (dest / 'nord/sky.jpg').symlink_to(source / 'default.png')
+        (dest / 'nord/sky.jpg').symlink_to(source / 'nord/astronaut.png')
         with self.assertRaises(ValueError):
             app.plan_wallpapers(self.home, source)
 

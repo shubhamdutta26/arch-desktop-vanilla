@@ -52,7 +52,7 @@ def check_config(path, desired):
 
 
 def split_seed(template):
-    """Move the captured palette, mode and wallpaper into initial Sync state."""
+    """Seed mutable appearance and mirror the static corner radius for first login."""
     data = tomllib.loads(template)
     appearance = data['appearance']
     prefix, remainder = template.split('[appearance.palette]\n', 1)
@@ -63,10 +63,13 @@ def split_seed(template):
     static = prefix.replace(mode_line, '', 1) + '[cursor]\n' + suffix
     # The template has one comment immediately before the palette table.
     static = static.replace('# Initial Nord Dark colors; deployed to sync.toml, not greeter.toml.\n', '')
-    sync = '[appearance]\n' + mode_line + '\n[appearance.palette]\n' + appearance_tables + '\n'
+    # Mirror the corner radius in both files, including before the first Shell sync.
+    radius_line = f'corner_radius_scale = {appearance["corner_radius_scale"]}\n'
+    sync = '[appearance]\n' + mode_line + radius_line + '\n[appearance.palette]\n' + appearance_tables + '\n'
     expected = dict(data)
     expected['appearance'] = dict(appearance)
     mutable = {k: expected['appearance'].pop(k) for k in ('theme_mode', 'palette', 'wallpaper')}
+    mutable['corner_radius_scale'] = appearance['corner_radius_scale']
     if tomllib.loads(static) != expected or tomllib.loads(sync) != {'appearance': mutable}:
         raise ValueError('Greeter seed split failed.')
     return static, sync
@@ -90,7 +93,7 @@ def sync_seed(path, seed):
 
 def validate_wallpaper(path):
     if path.is_symlink() or not path.is_file():
-        raise ValueError('Tracked wallpapers/default.png required.')
+        raise ValueError('Tracked wallpapers/nord/astronaut.png required.')
     with path.open('rb') as stream:
         if stream.read(8) != b'\x89PNG\r\n\x1a\n':
             raise ValueError('Default wallpaper must be PNG.')
@@ -180,7 +183,7 @@ def main():
         sync_seed(SYNC, seed)  # preflight before publishing assets
         for destination in (FONT_DIR, CURSOR_DIR, WALL_DIR):
             check_system_path(destination)
-        wallpaper = ROOT / 'wallpapers/default.png'
+        wallpaper = ROOT / 'wallpapers/nord/astronaut.png'
         validate_wallpaper(wallpaper)
         with tempfile.TemporaryDirectory(prefix='arch-desktop-greeter-') as tmp:
             work = Path(tmp)

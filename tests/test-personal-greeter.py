@@ -36,6 +36,8 @@ class GreeterTests(unittest.TestCase):
         config = tomllib.loads(static)
         initial = tomllib.loads(seed)
         self.assertEqual(config['appearance']['scheme'], 'Synced')
+        self.assertEqual(config['appearance']['corner_radius_scale'], 0.0)
+        self.assertEqual(initial['appearance']['corner_radius_scale'], 0.0)
         for key in ('theme_mode', 'palette', 'wallpaper'):
             self.assertNotIn(key, config['appearance'])
             self.assertEqual(initial['appearance'][key], tomllib.loads(self.desired)['appearance'][key])
@@ -48,11 +50,13 @@ class GreeterTests(unittest.TestCase):
         merged = g.sync_seed(target, seed)
         self.assertEqual(tomllib.loads(merged)['session'], {'last': 'local'})
         g.write_config(target, merged, os.getuid(), os.getgid())
+        self.assertEqual(tomllib.loads(target.read_text())['appearance']['corner_radius_scale'], 0.0)
         self.assertIsNone(g.sync_seed(target, seed))
         self.assertEqual(target.read_text(), merged)
-        target.write_text('[appearance]\ntheme_mode = "light"\n')
+        existing = '[appearance]\ntheme_mode = "light"\ncorner_radius_scale = 0.5\n'
+        target.write_text(existing)
         self.assertIsNone(g.sync_seed(target, seed))
-        self.assertIn('light', target.read_text())
+        self.assertEqual(target.read_text(), existing)
         target.unlink()
         target.symlink_to(self.root / 'other')
         with self.assertRaises(ValueError):

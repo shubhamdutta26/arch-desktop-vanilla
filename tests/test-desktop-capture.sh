@@ -20,6 +20,7 @@ p = root / 'profiles/personal/noctalia/config.toml'
 data = tomllib.loads(p.read_text())
 data['bar']['default'].update(thickness=36, position='top')
 data['theme']['mode'] = 'dark'
+data['shell'].pop('font_family', None)
 # Exercise migration from a profile without the new portable title settings.
 for key in ('max_length', 'title_scroll'):
     data['widget']['active_window'].pop(key, None)
@@ -64,6 +65,7 @@ enabled = false
 [shell]
 polkit_agent = false
 corner_radius_scale = 0.5
+font_family = "Maple Mono NF"
 [shell.animation]
 enabled = false
 speed = 0.8
@@ -106,14 +108,15 @@ assert p['widget']['active_window']['capsule_radius'] == 3.0
 assert p['widget']['active_window']['max_length'] == 210
 assert p['widget']['active_window']['title_scroll'] == 'none'
 assert p['shell']['corner_radius_scale'] == 0.5
+assert p['shell']['font_family'] == 'Maple Mono NF'
 assert p['shell']['animation'] == {'enabled': False, 'speed': 0.8}
 assert p['shell']['screenshot']['format'] == 'webp'
 assert p['shell']['screenshot']['annotate']
 assert p['shell']['screenshot']['directory'] == '~/Pictures/Screenshots'
 assert 'pipe_command' not in p['shell']['screenshot']
 assert p['lockscreen']['enabled'] and p['shell']['polkit_agent']
-assert len(p['wallpaper']['favorite']) == 7
-assert p['wallpaper']['favorite'][0]['path'] == '~/Pictures/Wallpapers/default.png'
+assert len(p['wallpaper']['favorite']) == 6
+assert p['wallpaper']['favorite'][0]['path'] == '~/Pictures/Wallpapers/nord/astronaut.png'
 assert p['shell']['greeter_sync']['auto_sync'] is True
 assert 'calendar' not in p
 assert 'widget' not in p['lockscreen_widgets']
