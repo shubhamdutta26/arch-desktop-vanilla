@@ -2,6 +2,14 @@
 
 ## 0.7.0-dev
 
+- Capture Gruvbox automatic mode and personal Hyprland appearance (10 outer gap, 5 inner gap, 2-pixel border, square corners). Existing-desktop reboot persistence: 9/9 performed checks passed; external monitors and fresh-install validation deferred to Phase 3.10.
+
+- Personal profile: enable Noctalia Kitty palette synchronization, retain the generated palette include during profile reapplication, and avoid referencing a missing palette on first login. Preserve managed terminal typography and vanilla defaults. Existing-desktop theme persistence reported working.
+
+- Personal profile: select Fusion and Noctalia custom palettes for Qt 5/6 with per-user palette paths at deployment; preserve unrelated INI settings and generated files. Existing-desktop theme persistence reported working.
+
+- Personal profile: provision official GTK theme dependencies for Noctalia GTK 3/4 templates; retain independent font settings and unchanged vanilla installation. Existing-desktop theme persistence reported working.
+
 - Register Kitty with XDG terminal discovery on fresh installations and personal profile deployments, with rollback support; add a full weekday/month clock and fixed spacer before the anchored Noctalia clock. Native Strata file opening and clock layout acceptance pending.
 
 - Personal profile: set GTK 3/4 and Qt 5/6 fonts to Maple Mono NF 10 pt; merge only toolkit font keys with backup/rollback. Install Qt configuration tools only for the personal profile. Native rendering acceptance pending.

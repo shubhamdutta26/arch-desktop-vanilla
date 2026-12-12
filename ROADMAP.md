@@ -21,7 +21,7 @@ See [release readiness](docs/RELEASE.md) for evidence and remaining gates and
   - [ ] 3.2 preparation — Kitty migration and 100% scaling (functional retests passed; final configuration comparison pending)
   - [ ] 3.2c — GTK 3/4 and Qt 5/6 typography (implementation ready; native acceptance pending)
   - [ ] 3.2d — Application and scaling acceptance
-- [ ] Phase 3.3 — Themes and application synchronization
+- [ ] Phase 3.3 — Themes and application synchronization (implementation complete; existing-desktop persistence accepted, external-monitor and fresh-install gates deferred to Phase 3.10)
 - [ ] Phase 3.4 — Wallpapers
 - [ ] Phase 3.5 — Window decorations
 - [x] Phase 3.6 — Animations

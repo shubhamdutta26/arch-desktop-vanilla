@@ -40,6 +40,8 @@ pass 'plan is non-mutating and honors exclusions'
 grep -Fxq 'Desktop profile: vanilla' "$TMP/plan.out"
 bash install.sh --plan --profile personal > "$TMP/personal-plan.out"
 grep -Fxq 'Desktop profile: personal' "$TMP/personal-plan.out"
+grep -Fxq 'Personal GTK theming: adw-gtk-theme, gtk4, gsettings-desktop-schemas.' "$TMP/personal-plan.out"
+if grep -Fq 'Personal GTK theming:' "$TMP/plan.out"; then fail 'vanilla plan includes personal GTK theme'; fi
 grep -Fq 'Restore and validate the tracked desktop profile' "$TMP/personal-plan.out"
 if grep -Fq 'Restore and validate the tracked desktop profile' "$TMP/plan.out"; then fail 'vanilla plan deploys personal profile'; fi
 [[ ! -e $XDG_STATE_HOME ]]
@@ -322,7 +324,7 @@ pass 'combined workflow order and deferred plugin bootstrap'
     sudo() { printf '%s\n' "$*"; }
     workflow_steps personal
 ) > "$TMP/personal-stages"
-printf 'desktop\n-n pacman -Syu --needed --noconfirm noto-fonts noto-fonts-emoji noto-fonts-cjk qt5ct qt6ct\napps:defer-lazyvim\nintegration\nsecurity\n' > "$TMP/expected-personal-stages"
+printf 'desktop\n-n pacman -Syu --needed --noconfirm noto-fonts noto-fonts-emoji noto-fonts-cjk qt5ct qt6ct adw-gtk-theme gtk4 gsettings-desktop-schemas\napps:defer-lazyvim\nintegration\nsecurity\n' > "$TMP/expected-personal-stages"
 cmp -s "$TMP/personal-stages" "$TMP/expected-personal-stages"
 pass 'official fallback fonts and Qt configuration tools are personal-only'
 (

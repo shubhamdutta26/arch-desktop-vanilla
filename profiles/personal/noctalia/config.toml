@@ -80,14 +80,14 @@
 "directory" = "~/Pictures/Screenshots"
 
 ["theme"]
-"builtin" = "Catppuccin"
-"mode" = "dark"
+"builtin" = "Gruvbox"
+"mode" = "auto"
 "shell_mode" = "follow"
 "source" = "builtin"
 "sync_color_scheme" = true
 
 ["theme"."templates"]
-"builtin_ids" = ["gtk3", "gtk4", "hyprland", "qt"]
+"builtin_ids" = ["gtk3", "gtk4", "hyprland", "kitty", "qt"]
 "community_ids" = ["lazyvim", "strata"]
 "enable_builtin_templates" = true
 "enable_community_templates" = true

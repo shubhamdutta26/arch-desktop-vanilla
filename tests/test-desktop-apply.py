@@ -66,27 +66,52 @@ class ApplyTests(unittest.TestCase):
         self.assertEqual({n: self.read(n) for n in app.ALLOWED}, before)
         self.assertEqual(len(list(self.root.glob('backup-*'))), 2)
 
-    def test_toolkit_fonts_merge_and_rollback(self):
+    def test_kitty_generated_theme_reapplication(self):
+        previous = b'# previous config\ninclude themes/noctalia.conf\n'
+        self.put(app.KITTY, previous)
+        self.put(app.KITTY_THEME, b'background #123456\n')
+        before_theme = self.read(app.KITTY_THEME)
+        changes = app.build(self.home)
+        self.assertNotIn(app.KITTY_THEME, changes)
+        self.assertEqual(changes[app.KITTY][0].count(app.KITTY_THEME_INCLUDE), 1)
+        self.assertIn(b'font_family Maple Mono NF', changes[app.KITTY][0])
+        app.transact(self.home, self.root, changes)
+        self.assertEqual(self.read(app.KITTY_THEME), before_theme)
+        self.assertEqual(app.build(self.home)[app.KITTY], self.read(app.KITTY))
+        snapshot = next(self.root.glob('backup-*'))
+        app.transact(self.home, self.root, app.load_snapshot(self.root, snapshot.name))
+        self.assertEqual(self.read(app.KITTY)[0], previous)
+        self.assertEqual(self.read(app.KITTY_THEME), before_theme)
+
+    def test_toolkit_settings_merge_and_rollback(self):
         gtk, gtk4, qt5, qt6 = app.TOOLKIT_FONTS
         self.put(gtk, b'[Settings]\ngtk-font-name=Old 12\ngtk-theme-name=Custom\n', 0o644)
         self.put(qt6, b'[Appearance]\ncolor_scheme_path=/custom/colors.conf\nicon_theme=Custom\n[Fonts]\ngeneral="Old,12"\nfixed="Old,12"\n')
+        generated = '.config/qt6ct/colors/noctalia.conf'
+        self.put(generated, b'generated palette\n')
         before = {name: self.read(name) for name in app.TOOLKIT_FONTS}
         changes = app.build(self.home)
         self.assertIn(b'gtk-theme-name=Custom', changes[gtk][0])
         self.assertIn(b'gtk-font-name=Maple Mono NF 10', changes[gtk][0])
         self.assertEqual(changes[gtk][1], 0o644)
-        self.assertIn(b'color_scheme_path=/custom/colors.conf', changes[qt6][0])
         self.assertIn(b'icon_theme=Custom', changes[qt6][0])
         for name in (qt5, qt6):
+            path = self.home / Path(name).parent / 'colors/noctalia.conf'
+            self.assertIn(f'color_scheme_path={path}'.encode(), changes[name][0])
+            self.assertIn(b'custom_palette=true', changes[name][0])
+            self.assertIn(b'style=Fusion', changes[name][0])
             self.assertIn(b'general="Maple Mono NF,10"', changes[name][0])
             self.assertIn(b'fixed="Maple Mono NF,10"', changes[name][0])
         self.assertIn(b'gtk-font-name=Maple Mono NF 10', changes[gtk4][0])
         app.transact(self.home, self.root, changes)
+        self.assertEqual(self.read(generated)[0], b'generated palette\n')
+        self.assertIsNone(self.read('.config/qt5ct/colors/noctalia.conf'))
         self.assertEqual({n: app.build(self.home)[n] for n in app.TOOLKIT_FONTS},
                          {n: self.read(n) for n in app.TOOLKIT_FONTS})
         backup = next(self.root.glob('backup-*'))
         app.transact(self.home, self.root, app.load_snapshot(self.root, backup.name))
         self.assertEqual({n: self.read(n) for n in app.TOOLKIT_FONTS}, before)
+        self.assertEqual(self.read(generated)[0], b'generated palette\n')
 
     def test_toolkit_invalid_ini_rejected(self):
         self.put(app.TOOLKIT_FONTS[0], b'not an INI file\n')
@@ -156,6 +181,9 @@ class ApplyTests(unittest.TestCase):
         changes = app.build(home)
         self.assertNotIn(app.OVERRIDE, changes)
         self.assertNotIn(app.HYPR + 'noctalia.lua', changes)
+        self.assertNotIn(app.KITTY_THEME, changes)
+        self.assertNotIn(app.KITTY_THEME_INCLUDE, changes[app.KITTY][0])
+        self.assertIn('kitty', tomllib.loads(changes[app.NOCT + 'config.toml'][0].decode())['theme']['templates']['builtin_ids'])
         def native(args, **kwargs):
             if args[0] == 'noctalia':
                 root = Path(kwargs['env']['NOCTALIA_CONFIG_HOME'])

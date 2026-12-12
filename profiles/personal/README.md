@@ -284,8 +284,8 @@ Review any existing local Fontconfig overrides if matching differs.
 Both installers install Kitty from Arch Extra. The personal profile deploys
 `~/.config/kitty/kitty.conf` with Maple Mono NF, automatic weight/style selection,
 11 pt text and ligatures enabled. This file participates in profile backup and
-rollback; capture does not import arbitrary terminal settings. Kitty uses its
-own colors until the theme integration phase. The shared `TERMINAL` environment
+rollback; capture does not import arbitrary terminal settings. Kitty follows
+Noctalia via its built-in template (see Phase 3.3d). The shared `TERMINAL` environment
 variable directs Noctalia terminal applications to Kitty. Manual monitor scale
 cycling is unchanged; personal fallback rules use 100% scale, and cursor zoom
 starts at 1x. Machine-specific `local.lua` overrides still take precedence.
@@ -300,7 +300,76 @@ Qt uses `QT_QPA_PLATFORMTHEME=qt5ct:qt6ct` in the personal Hyprland session.
 The personal installer adds `qt5ct` and `qt6ct`. On an existing installation,
 install these with `sudo pacman -Syu --needed qt5ct qt6ct`, then apply from a
 local TTY using `bash scripts/apply-desktop.sh --apply`.
-Noctalia owns its generated colors/CSS; palette synchronization will be tested
-in Phase 3.3. Existing GTK GSettings or app-specific preferences may override
-these defaults. Check the actual application font before changing any settings.
+Noctalia owns its generated colors/CSS; see the Phase 3.3 sections below.
+Existing GTK GSettings or app-specific preferences may override these defaults. Check the actual application font before changing any settings.
 No forced toolkit DPI or scale factor is used. Kitty remains at 11 pt.
+
+### GTK palette synchronization (Phase 3.3b)
+
+Noctalia's existing `gtk3` and `gtk4` templates own the generated palette
+and GTK imports. The personal installer adds the official Arch packages
+`adw-gtk-theme`, `gtk4` and `gsettings-desktop-schemas`; vanilla is unchanged.
+No additional theme manager, fixed GTK theme environment variable, or custom
+CSS is deployed. GTK font settings remain managed separately.
+
+For an existing installation, run as the normal desktop user:
+
+```bash
+sudo pacman -Syu --needed adw-gtk-theme gtk4 gsettings-desktop-schemas
+```
+
+Before changing the palette, back up existing GTK configuration directories
+and record `gsettings get org.gnome.desktop.interface gtk-theme` and
+`gsettings get org.gnome.desktop.interface color-scheme`. In Noctalia settings,
+verify that GTK 3 and GTK 4 templates are enabled; switch to light and back to
+dark to regenerate colors. Check the generated `noctalia.css` and its import
+in each toolkit's `gtk.css`, the active GTK theme and the system color scheme.
+Restart GTK apps as needed. Test with `gtk3-demo` and `gtk4-demo` if available.
+Verify Maple Mono NF is unchanged. Do not commit generated CSS or local state.
+GTK and Qt theme persistence was reported working on the existing desktop;
+apps may not honor every palette token. Fresh-install acceptance remains pending.
+See [Noctalia GTK/Qt setup](https://docs.noctalia.dev/noctalia/v5.7.0/templates/official/gtk-qt/).
+
+### Qt palette synchronization (Phase 3.3c)
+
+The personal profile selects Fusion and enables the custom palette in both
+Qt configuration tools. The deployment helper resolves `color_scheme_path`
+to the target user's `.config/qt5ct/colors/noctalia.conf` or
+`.config/qt6ct/colors/noctalia.conf` at apply time. Other INI keys (such as icon
+preferences and dialog settings) are preserved, and the managed settings are
+backed up for rollback. No user-specific path is stored in the profile.
+Noctalia's existing Qt template generates the palettes; the installer does not
+create or overwrite them. On first login the palette may be unavailable until
+Noctalia generates it. Reopen Qt apps after palette changes if necessary.
+Existing installations with the palette already selected need no live changes.
+Verify both Qt configuration tools in light and dark mode. Vanilla is unchanged.
+
+### Kitty palette synchronization (Phase 3.3d)
+
+The personal profile enables the built-in `kitty` template. Noctalia generates
+`~/.config/kitty/themes/noctalia.conf`, adds `include themes/noctalia.conf` to
+Kitty's configuration and signals running Kitty instances to reload. The
+profile retains the include on reapplication when the generated palette exists;
+first-login deployment does not reference a missing palette. Generated colors
+remain unmanaged and are not backed up or committed by the profile. Existing
+installations can enable Kitty in Noctalia Settings → Templates without applying
+the entire profile or installing additional packages. Back up local Kitty settings
+first. Verify the include appears once, change palettes and test an existing and
+a new terminal, then check typography and ligatures. Vanilla is unchanged.
+Kitty theme persistence and palette switching were reported working on the
+existing desktop. Fresh-install acceptance remains pending.
+
+### Personal theme defaults and validation (Phase 3.3)
+
+The captured personal defaults select Gruvbox, automatic theme mode, and
+linked shell/system color-scheme synchronization. Built-in templates are
+GTK 3/4, Hyprland, Kitty and Qt; community templates are LazyVim and Strata.
+Hyprland uses outer gaps of 10, inner gaps of 5, a 2-pixel border and square
+corners. Noctalia owns generated palettes; do not commit generated files or
+local machine configuration.
+
+The existing desktop passed all nine performed reboot-persistence checks
+reported on 2026-12-11, including theme retention, palette switching,
+typography, window appearance, keybindings and animations. External-monitor
+arrangement was not tested. End-to-end fresh-install and external-monitor
+validation remain Phase 3.10 acceptance gates; neither is claimed as passed.

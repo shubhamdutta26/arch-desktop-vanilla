@@ -78,6 +78,7 @@ main() {
             if [[ $profile == personal ]]; then
                 printf 'Personal fonts: noto-fonts, noto-fonts-emoji, noto-fonts-cjk; pinned Maple Mono NF.\n'
                 printf 'Personal toolkit font settings: qt5ct, qt6ct; GTK 3/4.\n'
+                printf 'Personal GTK theming: adw-gtk-theme, gtk4, gsettings-desktop-schemas.\n'
                 printf 'Restore and validate the tracked desktop profile before first login; save private backups.\n'
             fi
             ;;

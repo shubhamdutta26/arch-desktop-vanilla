@@ -28,6 +28,11 @@ assert (p / 'xdg-terminals.list').read_text() == 'kitty.desktop\n'
 assert c['widget']['notifications']['actions']['left'] == 'notification-dnd-toggle'
 assert c['widget']['notifications']['actions']['right'] == 'panel-toggle control-center notifications'
 assert c['theme']['source'] == 'builtin'
+assert c['theme']['sync_color_scheme'] is True
+assert c['theme']['templates']['enable_builtin_templates'] is True
+assert {'gtk3', 'gtk4', 'hyprland', 'qt', 'kitty'} <= set(c['theme']['templates']['builtin_ids'])
+assert not (p / 'kitty/themes/noctalia.conf').exists()
+assert 'include themes/noctalia.conf' not in (p / 'kitty/kitty.conf').read_text().splitlines()
 assert c['lockscreen']['enabled'] and c['lockscreen']['lock_before_suspend']
 assert c['idle']['behavior']['lock']['enabled']
 assert c['shell']['polkit_agent']

@@ -27,6 +27,8 @@ NOCT = '.config/noctalia/'
 LEGACY_INTEGRATION = (b'# Only integration settings; leave appearance and other defaults upstream.\n'
                       b'[shell]\npolkit_agent = true\nsetup_wizard_enabled = false\n')
 KITTY = '.config/kitty/kitty.conf'
+KITTY_THEME = '.config/kitty/themes/noctalia.conf'
+KITTY_THEME_INCLUDE = b'include themes/noctalia.conf\n'
 XDG_TERMINALS = '.config/xdg-terminals.list'
 FONTCONF = '.config/fontconfig/conf.d/60-arch-desktop-fonts.conf'
 TOOLKIT_FONTS = ('.config/gtk-3.0/settings.ini', '.config/gtk-4.0/settings.ini',
@@ -141,9 +143,9 @@ def source(path):
     return entry[0]
 
 
-def merge_toolkit_fonts(existing, defaults):
+def merge_toolkit_settings(existing, defaults, palette_path=None):
     # QSettings INI values may contain percent signs, escaped strings or commas.
-    # Do not interpolate or lowercase keys; leave non-font values intact.
+    # Do not interpolate or lowercase keys; leave unrelated values intact.
     def parse(raw):
         ini = configparser.ConfigParser(interpolation=None, delimiters=('=',))
         ini.optionxform = str
@@ -154,6 +156,15 @@ def merge_toolkit_fonts(existing, defaults):
         return ini
     old = parse(existing[0]) if existing else parse(b'')
     new = parse(defaults)
+    if palette_path is not None:
+        # Qt reads an absolute path; resolve it for this installation only.
+        # Quote INI values containing special characters for QSettings.
+        path = str(palette_path).replace('\\', '\\\\').replace('"', '\\"')
+        if any(c in path for c in ',;= "\\'):
+            path = '"' + path + '"'
+        if any(c in path for c in '\r\n'):
+            raise ValueError('Qt palette path contains a newline; review manually.')
+        new.set('Appearance', 'color_scheme_path', path)
     changed = existing is None
     for section in new.sections():
         if not old.has_section(section):
@@ -174,10 +185,19 @@ def merge_toolkit_fonts(existing, defaults):
 def build(home):
     changes = {name: (source(PROFILE / name.removeprefix('.config/')), 0o600)
                for name in (FONTCONF, KITTY)}
+    # Noctalia adds the include on first generation. Retain it on profile
+    # reapplication when a palette is already present, without managing the
+    # generated file or referencing a missing palette on first login.
+    if (home / KITTY_THEME).is_file():
+        raw, mode = changes[KITTY]
+        if KITTY_THEME_INCLUDE.strip() not in raw.splitlines():
+            changes[KITTY] = (raw.rstrip(b'\n') + b'\n' + KITTY_THEME_INCLUDE, mode)
     changes[XDG_TERMINALS] = (source(ROOT / "config/xdg-terminals.list"), 0o600)
     for name in TOOLKIT_FONTS:
-        changes[name] = merge_toolkit_fonts(current(home, name),
-            source(PROFILE / name.removeprefix('.config/')))
+        palette_path = (home / Path(name).parent / 'colors/noctalia.conf'
+                        if name.endswith(('qt5ct.conf', 'qt6ct.conf')) else None)
+        changes[name] = merge_toolkit_settings(current(home, name),
+            source(PROFILE / name.removeprefix('.config/')), palette_path)
     # Only known files are managed; generated theme and local.lua remain untouched.
     for name in LUA:
         src = ROOT / 'config/hypr' / Path(name).name if name.startswith('arch-desktop/') else PROFILE / 'hyprland' / name
