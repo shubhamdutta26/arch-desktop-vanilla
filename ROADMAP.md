@@ -18,8 +18,8 @@ See [release readiness](docs/RELEASE.md) for evidence and remaining gates and
 - [ ] Phase 3.2 — Typography
   - [x] 3.2a — Maple Mono NF and Fontconfig (font inheritance verified)
   - [x] 3.2b — Noctalia typography (font inherited, user verified)
-  - [ ] 3.2 preparation — Kitty migration and 100% scaling (native acceptance pending)
-  - [ ] 3.2c — GTK, Qt and terminal ligatures
+  - [ ] 3.2 preparation — Kitty migration and 100% scaling (functional retests passed; final configuration comparison pending)
+  - [ ] 3.2c — GTK 3/4 and Qt 5/6 typography (implementation ready; native acceptance pending)
   - [ ] 3.2d — Application and scaling acceptance
 - [ ] Phase 3.3 — Themes and application synchronization
 - [ ] Phase 3.4 — Wallpapers

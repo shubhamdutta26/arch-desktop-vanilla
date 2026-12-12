@@ -4,6 +4,7 @@ noctalia
 noctalia-greeter
 greetd
 kitty
+xdg-terminal-exec
 neovim
 pipewire
 pipewire-audio

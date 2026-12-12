@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Desktop installation deliberately supports clean TTY installations only.
-DESKTOP_PACKAGES=(hyprland noctalia noctalia-greeter greetd kitty polkit)
+DESKTOP_PACKAGES=(hyprland noctalia noctalia-greeter greetd kitty xdg-terminal-exec polkit)
 
 desktop_plan() {
     printf 'Graphical desktop packages (plus base manifest and dependencies):\n'
@@ -75,6 +75,11 @@ desktop_install() (
         cmp -s "$work/hyprland.lua" "$config/hypr/hyprland.lua" || die 'Existing Hyprland file differs from generated config; refusing to overwrite.'
     fi
     mkdir -p -- "$config/hypr" "$config/noctalia"
+    # Seed XDG terminal discovery on fresh installs (both profiles).
+    # Respect an existing preference; the personal deploy manages its own copy.
+    if [[ ! -e $config/xdg-terminals.list && ! -L $config/xdg-terminals.list ]]; then
+        install -m 600 -- "$ROOT/config/xdg-terminals.list" "$config/xdg-terminals.list"
+    fi
     if [[ ! -e $config/hypr/hyprland.lua ]]; then install -m 600 -- "$work/hyprland.lua" "$config/hypr/hyprland.lua"; fi
     if [[ ! -e $config/noctalia/arch-desktop.toml ]]; then install -m 600 -- "$ROOT/config/noctalia/arch-desktop.toml" "$config/noctalia/arch-desktop.toml"; fi
     noctalia config validate 2>&1 | tee -a "$LOG_FILE"

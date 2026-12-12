@@ -21,5 +21,10 @@ mkdir -p "$stage/fontconfig/conf.d"
 install -m 600 -- "$PROFILE/fontconfig/conf.d/60-arch-desktop-fonts.conf" "$stage/fontconfig/conf.d/60-arch-desktop-fonts.conf"
 mkdir -p "$stage/kitty"
 install -m 600 -- "$PROFILE/kitty/kitty.conf" "$stage/kitty/kitty.conf"
+install -m 600 -- "$ROOT/config/xdg-terminals.list" "$stage/xdg-terminals.list"
+for file in gtk-3.0/settings.ini gtk-4.0/settings.ini qt5ct/qt5ct.conf qt6ct/qt6ct.conf; do
+    mkdir -p "$stage/${file%/*}"
+    install -m 600 -- "$PROFILE/$file" "$stage/$file"
+done
 trap - EXIT
 printf '%s\n' "$stage"

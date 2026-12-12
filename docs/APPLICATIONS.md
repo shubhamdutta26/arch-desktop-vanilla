@@ -127,3 +127,7 @@ continues to use its independently pinned upstream key for fresh installs;
 review key rotations before updating that trust store. `install.sh --update`
 does not update Strata. Native updater behavior is not covered by fixture tests.
 See https://github.com/lgse/strata/blob/v1.3.1/docs/signed-updates.md.
+
+### Terminal-required applications
+
+Kitty is selected by `~/.config/xdg-terminals.list` and the official `xdg-terminal-exec` package. The personal profile manages this file with backup and rollback. For existing installs, install `xdg-terminal-exec`, apply the personal profile, and log back in. Test `xdg-terminal-exec -- nvim` and open a text file in Strata. If Strata still fails, inspect its Terminal preference and the default MIME application (`xdg-mime query default text/plain`); do not change unrelated file associations.

@@ -289,3 +289,18 @@ own colors until the theme integration phase. The shared `TERMINAL` environment
 variable directs Noctalia terminal applications to Kitty. Manual monitor scale
 cycling is unchanged; personal fallback rules use 100% scale, and cursor zoom
 starts at 1x. Machine-specific `local.lua` overrides still take precedence.
+
+
+### GTK and Qt typography (Phase 3.2c)
+
+The personal profile merges GTK 3/4 `gtk-font-name` and Qt 5/6 `[Fonts]`
+settings (Maple Mono NF, 10 pt) into existing INI files; unrelated values
+are retained, although INI formatting/comments may be normalized when changed.
+Qt uses `QT_QPA_PLATFORMTHEME=qt5ct:qt6ct` in the personal Hyprland session.
+The personal installer adds `qt5ct` and `qt6ct`. On an existing installation,
+install these with `sudo pacman -Syu --needed qt5ct qt6ct`, then apply from a
+local TTY using `bash scripts/apply-desktop.sh --apply`.
+Noctalia owns its generated colors/CSS; palette synchronization will be tested
+in Phase 3.3. Existing GTK GSettings or app-specific preferences may override
+these defaults. Check the actual application font before changing any settings.
+No forced toolkit DPI or scale factor is used. Kitty remains at 11 pt.

@@ -38,6 +38,7 @@ class ApplyTests(unittest.TestCase):
 
     def test_merge_and_restore(self):
         self.put(app.KITTY, b'# previous terminal settings\n')
+        self.put(app.XDG_TERMINALS, b'# old preference\nother.desktop\n')
         before = {name: self.read(name) for name in app.ALLOWED}
         changes = app.build(self.home)
         merged = tomllib.loads(changes[app.NOCT + 'config.toml'][0].decode())
@@ -56,6 +57,7 @@ class ApplyTests(unittest.TestCase):
         self.assertIn(b'Maple Mono NF', self.read(app.FONTCONF)[0])
         self.assertIn(b'font_family Maple Mono NF', self.read(app.KITTY)[0])
         self.assertIn(b'disable_ligatures never', self.read(app.KITTY)[0])
+        self.assertEqual(self.read(app.XDG_TERMINALS)[0], b'kitty.desktop\n')
         self.assertEqual(self.read(app.HYPR + 'local.lua')[0], b'-- local monitor\n')
         self.assertEqual(self.read(app.HYPR + 'noctalia.lua')[0], b'-- generated\n')
         app.transact(self.home, self.root, app.build(self.home))
@@ -63,6 +65,33 @@ class ApplyTests(unittest.TestCase):
         app.transact(self.home, self.root, app.load_snapshot(self.root, backups[0].name))
         self.assertEqual({n: self.read(n) for n in app.ALLOWED}, before)
         self.assertEqual(len(list(self.root.glob('backup-*'))), 2)
+
+    def test_toolkit_fonts_merge_and_rollback(self):
+        gtk, gtk4, qt5, qt6 = app.TOOLKIT_FONTS
+        self.put(gtk, b'[Settings]\ngtk-font-name=Old 12\ngtk-theme-name=Custom\n', 0o644)
+        self.put(qt6, b'[Appearance]\ncolor_scheme_path=/custom/colors.conf\nicon_theme=Custom\n[Fonts]\ngeneral="Old,12"\nfixed="Old,12"\n')
+        before = {name: self.read(name) for name in app.TOOLKIT_FONTS}
+        changes = app.build(self.home)
+        self.assertIn(b'gtk-theme-name=Custom', changes[gtk][0])
+        self.assertIn(b'gtk-font-name=Maple Mono NF 10', changes[gtk][0])
+        self.assertEqual(changes[gtk][1], 0o644)
+        self.assertIn(b'color_scheme_path=/custom/colors.conf', changes[qt6][0])
+        self.assertIn(b'icon_theme=Custom', changes[qt6][0])
+        for name in (qt5, qt6):
+            self.assertIn(b'general="Maple Mono NF,10"', changes[name][0])
+            self.assertIn(b'fixed="Maple Mono NF,10"', changes[name][0])
+        self.assertIn(b'gtk-font-name=Maple Mono NF 10', changes[gtk4][0])
+        app.transact(self.home, self.root, changes)
+        self.assertEqual({n: app.build(self.home)[n] for n in app.TOOLKIT_FONTS},
+                         {n: self.read(n) for n in app.TOOLKIT_FONTS})
+        backup = next(self.root.glob('backup-*'))
+        app.transact(self.home, self.root, app.load_snapshot(self.root, backup.name))
+        self.assertEqual({n: self.read(n) for n in app.TOOLKIT_FONTS}, before)
+
+    def test_toolkit_invalid_ini_rejected(self):
+        self.put(app.TOOLKIT_FONTS[0], b'not an INI file\n')
+        with self.assertRaises(ValueError):
+            app.build(self.home)
 
     def test_strata_defaults_and_legacy_migration(self):
         self.put(app.NOCT + 'arch-desktop.toml', app.LEGACY_INTEGRATION)

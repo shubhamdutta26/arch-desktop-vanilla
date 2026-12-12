@@ -2,6 +2,10 @@
 
 ## 0.7.0-dev
 
+- Register Kitty with XDG terminal discovery on fresh installations and personal profile deployments, with rollback support; add a full weekday/month clock and fixed spacer before the anchored Noctalia clock. Native Strata file opening and clock layout acceptance pending.
+
+- Personal profile: set GTK 3/4 and Qt 5/6 fonts to Maple Mono NF 10 pt; merge only toolkit font keys with backup/rollback. Install Qt configuration tools only for the personal profile. Native rendering acceptance pending.
+
 - Make Kitty the sole default terminal in both installer profiles and update launchers, terminal-safe clipboard shortcuts and acceptance checks. Deploy personal Maple Mono NF typography with ligatures enabled and default monitor scaling and cursor magnification at 100%. Preserve manual scaling, local overrides and lid safety.
 
 - Add personal-only Maple Mono NF 7.9 installation from a SHA-256 pinned upstream archive, official Noto fallback fonts and reversible Fontconfig defaults for UI and monospace requests. Request standard and contextual ligatures where supported; explicit application typography remains pending.

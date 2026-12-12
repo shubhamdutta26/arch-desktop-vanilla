@@ -2,6 +2,7 @@
 """Preview, apply, or roll back the personal desktop profile (local user only)."""
 import argparse
 import contextlib
+import configparser
 import datetime
 import fcntl
 import json
@@ -26,14 +27,17 @@ NOCT = '.config/noctalia/'
 LEGACY_INTEGRATION = (b'# Only integration settings; leave appearance and other defaults upstream.\n'
                       b'[shell]\npolkit_agent = true\nsetup_wizard_enabled = false\n')
 KITTY = '.config/kitty/kitty.conf'
+XDG_TERMINALS = '.config/xdg-terminals.list'
 FONTCONF = '.config/fontconfig/conf.d/60-arch-desktop-fonts.conf'
+TOOLKIT_FONTS = ('.config/gtk-3.0/settings.ini', '.config/gtk-4.0/settings.ini',
+                 '.config/qt5ct/qt5ct.conf', '.config/qt6ct/qt6ct.conf')
 OVERRIDE = '.local/state/noctalia/settings.toml'
 BACKUPS = '.local/state/arch-desktop/desktop-backups'
 LUA = ('hyprland.lua', *('personal/' + name + '.lua' for name in
        ('monitors', 'environment', 'appearance', 'animations', 'layout', 'input', 'keybindings', 'rules')),
        *('arch-desktop/' + name + '.lua' for name in ('integration', 'applications', 'services')))
 ALLOWED = {*(HYPR + name for name in LUA), NOCT + 'config.toml',
-           NOCT + 'arch-desktop.toml', OVERRIDE, FONTCONF, KITTY, '.bashrc'}
+           NOCT + 'arch-desktop.toml', OVERRIDE, FONTCONF, KITTY, XDG_TERMINALS, *TOOLKIT_FONTS, '.bashrc'}
 
 
 def check_environment():
@@ -137,9 +141,43 @@ def source(path):
     return entry[0]
 
 
+def merge_toolkit_fonts(existing, defaults):
+    # QSettings INI values may contain percent signs, escaped strings or commas.
+    # Do not interpolate or lowercase keys; leave non-font values intact.
+    def parse(raw):
+        ini = configparser.ConfigParser(interpolation=None, delimiters=('=',))
+        ini.optionxform = str
+        try:
+            ini.read_string(raw.decode('utf-8'))
+        except configparser.Error as exc:
+            raise ValueError(f'Toolkit INI requires manual review: {exc}') from exc
+        return ini
+    old = parse(existing[0]) if existing else parse(b'')
+    new = parse(defaults)
+    changed = existing is None
+    for section in new.sections():
+        if not old.has_section(section):
+            old.add_section(section)
+            changed = True
+        for key, value in new.items(section):
+            if old.get(section, key, fallback=None) != value:
+                old.set(section, key, value)
+                changed = True
+    if not changed:
+        return existing
+    from io import StringIO
+    out = StringIO()
+    old.write(out, space_around_delimiters=False)
+    return (out.getvalue().encode('utf-8'), existing[1] if existing else 0o600)
+
+
 def build(home):
     changes = {name: (source(PROFILE / name.removeprefix('.config/')), 0o600)
                for name in (FONTCONF, KITTY)}
+    changes[XDG_TERMINALS] = (source(ROOT / "config/xdg-terminals.list"), 0o600)
+    for name in TOOLKIT_FONTS:
+        changes[name] = merge_toolkit_fonts(current(home, name),
+            source(PROFILE / name.removeprefix('.config/')))
     # Only known files are managed; generated theme and local.lua remain untouched.
     for name in LUA:
         src = ROOT / 'config/hypr' / Path(name).name if name.startswith('arch-desktop/') else PROFILE / 'hyprland' / name

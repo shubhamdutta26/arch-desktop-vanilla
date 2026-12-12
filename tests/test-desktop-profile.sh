@@ -3,6 +3,9 @@ set -Eeuo pipefail
 ROOT=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd -P)
 stage=$(bash "$ROOT/scripts/stage-desktop-profile.sh")
 trap 'rm -rf -- "$stage"' EXIT
+for file in gtk-3.0/settings.ini gtk-4.0/settings.ini qt5ct/qt5ct.conf qt6ct/qt6ct.conf; do
+    cmp "$ROOT/profiles/personal/$file" "$stage/$file"
+done
 for module in integration applications services; do
     cmp "$ROOT/config/hypr/$module.lua" "$stage/hypr/arch-desktop/$module.lua"
 done
@@ -16,9 +19,12 @@ p = pathlib.Path(sys.argv[1])
 c = tomllib.loads((p / 'noctalia/config.toml').read_text())
 assert 'position' in c['bar']['default']
 # Native quick-toggle prototype: clock anchor and clickable DND.
-assert c['bar']['default']['center'] == ['caffeine', 'nightlight', 'notifications', 'clock']
+assert c['bar']['default']['center'] == ['caffeine', 'nightlight', 'notifications', 'clock_gap', 'clock']
 assert 'notifications' not in c['bar']['default']['end']
 assert c['widget']['clock']['anchor'] is True
+assert c['widget']['clock']['format'] == '{:%A, %B %-d · %-I:%M %p}'
+assert c['widget']['clock_gap'] == {'type': 'spacer', 'length': 12, 'expand': False}
+assert (p / 'xdg-terminals.list').read_text() == 'kitty.desktop\n'
 assert c['widget']['notifications']['actions']['left'] == 'notification-dnd-toggle'
 assert c['widget']['notifications']['actions']['right'] == 'panel-toggle control-center notifications'
 assert c['theme']['source'] == 'builtin'

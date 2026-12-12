@@ -5,7 +5,7 @@
 "background_opacity" = 0.96
 "border_width" = 1.0
 "capsule" = false
-"center" = ["caffeine", "nightlight", "notifications", "clock"]
+"center" = ["caffeine", "nightlight", "notifications", "clock_gap", "clock"]
 "end" = ["tray", "network", "bluetooth", "volume", "brightness", "battery", "session"]
 "margin_edge" = 8
 "margin_ends" = 10
@@ -97,8 +97,13 @@
 
 ["widget"."clock"]
 "anchor" = true
-"format" = "{:%a, %b %d · %-I:%M %p}"
+"format" = "{:%A, %B %-d · %-I:%M %p}"
 "tooltip_format" = "{:%A, %B %d, %Y}"
+
+["widget"."clock_gap"]
+"type" = "spacer"
+"length" = 12
+"expand" = false
 
 ["widget"."network"]
 "peek" = true

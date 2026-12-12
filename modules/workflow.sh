@@ -26,7 +26,7 @@ workflow_inventory() {
 workflow_steps() {
     desktop_install
     if [[ ${1:-vanilla} == personal ]]; then
-        sudo -n pacman -Syu --needed --noconfirm noto-fonts noto-fonts-emoji noto-fonts-cjk
+        sudo -n pacman -Syu --needed --noconfirm noto-fonts noto-fonts-emoji noto-fonts-cjk qt5ct qt6ct
     fi
     apps_install defer-lazyvim
     integration_install

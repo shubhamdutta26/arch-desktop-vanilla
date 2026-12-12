@@ -322,9 +322,9 @@ pass 'combined workflow order and deferred plugin bootstrap'
     sudo() { printf '%s\n' "$*"; }
     workflow_steps personal
 ) > "$TMP/personal-stages"
-printf 'desktop\n-n pacman -Syu --needed --noconfirm noto-fonts noto-fonts-emoji noto-fonts-cjk\napps:defer-lazyvim\nintegration\nsecurity\n' > "$TMP/expected-personal-stages"
+printf 'desktop\n-n pacman -Syu --needed --noconfirm noto-fonts noto-fonts-emoji noto-fonts-cjk qt5ct qt6ct\napps:defer-lazyvim\nintegration\nsecurity\n' > "$TMP/expected-personal-stages"
 cmp -s "$TMP/personal-stages" "$TMP/expected-personal-stages"
-pass 'official fallback packages are personal-only'
+pass 'official fallback fonts and Qt configuration tools are personal-only'
 (
     python3() { printf 'python:%s\n' "${1##*/}"; }
     bash() { printf 'bash:%s:%s\n' "${1##*/}" "$2"; }
