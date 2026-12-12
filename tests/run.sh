@@ -167,6 +167,7 @@ pass 'Strata signature, checksum and extraction tests'
 # shellcheck source=modules/strata.sh
 source "$ROOT/modules/strata.sh"
 (
+    # shellcheck disable=SC2030
     export HOME="$TMP/portal-home"
     mkdir -p "$HOME/.local/bin"
     cat > "$HOME/.local/bin/strata" <<'MOCK'
