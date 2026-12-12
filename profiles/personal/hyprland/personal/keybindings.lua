@@ -103,11 +103,46 @@ hl.bind(mainMod .. " + SHIFT + up", hl.dsp.window.swap({ direction = "up" }))
 hl.bind(mainMod .. " + down", hl.dsp.focus({ direction = "down" }))
 hl.bind(mainMod .. " + SHIFT + down", hl.dsp.window.swap({ direction = "down" }))
 
+-- Suppress the workspace slide only for a last-window move to an empty
+-- workspace. Keep the leaves disabled for a few compositor frames so the
+-- animation engine can finish the transition before restoring the defaults.
+local workspace_animation_generation = 0
+local function set_workspace_slide(enabled)
+    for _, leaf in ipairs({ "workspacesIn", "workspacesOut" }) do
+        hl.animation({ leaf = leaf, enabled = enabled, speed = 3.0,
+            bezier = "easeInOutCubic", style = "slide" })
+    end
+end
+
+local function move_and_follow_workspace(id)
+    return function()
+        local window = hl.get_active_window()
+        if not window then return end
+        local source = hl.get_active_workspace()
+        local target = hl.get_workspace(id)
+        local instant = source and window.workspace and source.id == window.workspace.id
+            and source.id ~= id and source.windows == 1 and not source.special
+            and not window.pinned and (not target or (target.is_empty and not target.visible
+                and target.monitor and source.monitor and target.monitor.id == source.monitor.id))
+        if instant then
+            workspace_animation_generation = workspace_animation_generation + 1
+            local generation = workspace_animation_generation
+            set_workspace_slide(false)
+            hl.timer(function()
+                if generation == workspace_animation_generation then
+                    set_workspace_slide(true)
+                end
+            end, { timeout = 100, type = "oneshot" })
+        end
+        hl.dispatch(hl.dsp.window.move({ workspace = id, follow = true }))
+    end
+end
+
 -- Keep existing global workspace IDs; 0 maps to workspace 10.
 for i = 1, 10 do
     local key = i % 10
     hl.bind(mainMod .. " + " .. key, hl.dsp.focus({ workspace = i }))
-    hl.bind(mainMod .. " + SHIFT + " .. key, hl.dsp.window.move({ workspace = i, follow = true }))
+    hl.bind(mainMod .. " + SHIFT + " .. key, move_and_follow_workspace(i))
     hl.bind(mainMod .. " + SHIFT + ALT + " .. key, hl.dsp.window.move({ workspace = i, follow = false }))
 end
 
