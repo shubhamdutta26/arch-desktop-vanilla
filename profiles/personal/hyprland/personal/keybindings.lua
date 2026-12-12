@@ -103,11 +103,39 @@ hl.bind(mainMod .. " + SHIFT + up", hl.dsp.window.swap({ direction = "up" }))
 hl.bind(mainMod .. " + down", hl.dsp.focus({ direction = "down" }))
 hl.bind(mainMod .. " + SHIFT + down", hl.dsp.window.swap({ direction = "down" }))
 
+-- A silent move followed by normal workspace focus lets the destination
+-- enter using the existing slide animation. Restrict this to the last
+-- window moving to an empty, inactive workspace on the same monitor.
+local function move_and_follow_workspace(id)
+    return function()
+        local window = hl.get_active_window()
+        if not window then return end
+        local source = hl.get_active_workspace()
+        local target = hl.get_workspace(id)
+        if source and window.workspace and source.id == window.workspace.id
+            and source.id ~= id and source.windows == 1 and not window.pinned
+            and (not target or (target.is_empty and not target.visible
+                and target.monitor and source.monitor
+                and target.monitor.id == source.monitor.id)) then
+            hl.dispatch(hl.dsp.window.move({ window = window, workspace = id, follow = false }))
+            -- Do not switch if the move was rejected or already followed.
+            if window.workspace and window.workspace.id == id then
+                local active = hl.get_active_workspace()
+                if not active or active.id ~= id then
+                    hl.dispatch(hl.dsp.focus({ workspace = id }))
+                end
+            end
+            return
+        end
+        hl.dispatch(hl.dsp.window.move({ workspace = id, follow = true }))
+    end
+end
+
 -- Keep existing global workspace IDs; 0 maps to workspace 10.
 for i = 1, 10 do
     local key = i % 10
     hl.bind(mainMod .. " + " .. key, hl.dsp.focus({ workspace = i }))
-    hl.bind(mainMod .. " + SHIFT + " .. key, hl.dsp.window.move({ workspace = i, follow = true }))
+    hl.bind(mainMod .. " + SHIFT + " .. key, move_and_follow_workspace(i))
     hl.bind(mainMod .. " + SHIFT + ALT + " .. key, hl.dsp.window.move({ workspace = i, follow = false }))
 end
 
