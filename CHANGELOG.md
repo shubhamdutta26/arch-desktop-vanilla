@@ -2,6 +2,8 @@
 
 ## 0.7.0-dev
 
+- Personal profile: use 1-pixel theme-aware window borders and center floating windows at 75% of logical monitor dimensions on Super+T; preserve gaps, opacity, shadow, blur and existing fullscreen and resize shortcuts. Native visual acceptance pending.
+
 - Personal profile: seed first-login Nord appearance in mutable Sync state, enable native automatic greeter synchronization with the official per-user constrained authorization, and ship seven portable wallpaper/theme favorites. Live dynamic synchronization and favorite selection accepted; clean VM validation pending.
 
 - Personal profile: provision the Noctalia login greeter before first boot with pinned Maple Mono NF and Bibata assets, Nord Dark colors and the default wallpaper. Preserve authentication and mutable Sync state; refuse differing existing configurations. Native fresh-install testing pending.

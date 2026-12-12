@@ -72,8 +72,8 @@ hl.bind("SUPER + T", function()
     if not monitor or monitor.scale <= 0 then return end
     local width, height = monitor.width, monitor.height
     if monitor.transform % 2 == 1 then width, height = height, width end
-    local w = math.floor(width / monitor.scale * 0.70 + 0.5)
-    local h = math.floor(height / monitor.scale * 0.70 + 0.5)
+    local w = math.floor(width / monitor.scale * 0.75 + 0.5)
+    local h = math.floor(height / monitor.scale * 0.75 + 0.5)
     if w <= 0 or h <= 0 then return end
     hl.dispatch(hl.dsp.window.float({ action = "set" }))
     -- Fullscreen or application constraints can prevent floating. Never
