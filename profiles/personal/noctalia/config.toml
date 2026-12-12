@@ -157,19 +157,19 @@ builtin_palette = "Nord"
 
 [[wallpaper.favorite]]
 path = "~/Pictures/Wallpapers/nord/ign_lighthouse.png"
-theme_mode = "dark"
+theme_mode = "light"
 palette_source = "builtin"
 builtin_palette = "Nord"
 
 [[wallpaper.favorite]]
-path = "~/Pictures/Wallpapers/gruvbox/gruv_arch.png"
+path = "~/Pictures/Wallpapers/gruvbox/gruvbox_astro.png"
 theme_mode = "dark"
 palette_source = "builtin"
 builtin_palette = "Gruvbox"
 
 [[wallpaper.favorite]]
-path = "~/Pictures/Wallpapers/gruvbox/orbit.png"
-theme_mode = "dark"
+path = "~/Pictures/Wallpapers/gruvbox/canopy.png"
+theme_mode = "light"
 palette_source = "builtin"
 builtin_palette = "Gruvbox"
 
@@ -180,7 +180,7 @@ palette_source = "builtin"
 builtin_palette = "Catppuccin"
 
 [[wallpaper.favorite]]
-path = "~/Pictures/Wallpapers/catpuccin/mocha_steampunk.jpg"
-theme_mode = "dark"
+path = "~/Pictures/Wallpapers/catpuccin/waves.jpg"
+theme_mode = "light"
 palette_source = "builtin"
 builtin_palette = "Catppuccin"
