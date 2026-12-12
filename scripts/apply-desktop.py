@@ -16,8 +16,11 @@ import sys
 import tempfile
 import tomllib
 
+from install_personal_wallpapers import plan_wallpapers, install_wallpapers
+
 from desktop_prompt import atomic_file, prompt_entry, read_file, safe_path, verify_bash
-from desktop_preferences import ensure_screenshots, screenshot_path, with_defaults
+from desktop_preferences import (ensure_screenshots, screenshot_path, with_defaults,
+                                 ensure_wallpapers, wallpaper_path)
 
 ROOT = Path(__file__).resolve().parents[1]
 PROFILE = ROOT / 'profiles/personal'
@@ -226,7 +229,11 @@ def build(home):
     managed = overlay(managed, defaults)
     # Preserve unrelated machine-local settings, but explicitly apply profile
     # and integration values. GUI overrides for these keys must not win.
+    # A declared initial wallpaper is a fallback, not a reset of a user's choice.
+    initial_wallpaper = managed['wallpaper'].pop('default', {})
     merged = overlay(old_data, managed)
+    for key, value in initial_wallpaper.items():
+        merged['wallpaper'].setdefault('default', {}).setdefault(key, value)
     changes[NOCT + 'config.toml'] = (old_config[0] if old_config and merged == toml_data(old_config) else dump(merged), 0o600)
     changes[NOCT + 'arch-desktop.toml'] = (integration, 0o600)
     remaining = prune(state_data, managed)
@@ -386,13 +393,20 @@ def main():
                         raise ValueError('Starship missing. Install with sudo pacman -Syu --needed starship first.')
                     changes = build(home)
                     validate(home, changes)
+                    assets = plan_wallpapers(home, ROOT / "wallpapers")
                     ensure_screenshots(home)
+                    ensure_wallpapers(home)
+                    install_wallpapers(home, assets)
                 transact(home, root, changes)
         else:
             changes = build(home)
             validate(home, changes)
             if not screenshot_path(home).exists():
                 print("WOULD CREATE DIRECTORY: Pictures/Screenshots")
+            if not wallpaper_path(home).exists():
+                print("WOULD CREATE DIRECTORY: Pictures/Wallpapers")
+            for relative, _ in plan_wallpapers(home, ROOT / "wallpapers"):
+                print(f"WOULD COPY WALLPAPER: {relative}")
             changed = [name for name, entry in changes.items() if current(home, name) != entry]
             for name in changed:
                 print(f'WOULD UPDATE: {name}')

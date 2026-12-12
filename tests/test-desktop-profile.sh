@@ -18,6 +18,21 @@ import tomllib
 p = pathlib.Path(sys.argv[1])
 c = tomllib.loads((p / 'noctalia/config.toml').read_text())
 assert 'position' in c['bar']['default']
+assert c['wallpaper']['directory'] == '~/Pictures/Wallpapers'
+assert c['wallpaper']['default']['path'] == '~/Pictures/Wallpapers/default.png'
+assert c['wallpaper']['transition'] == ['fade']
+assert c['wallpaper']['transition_duration'] == 800
+assert c['wallpaper']['fill_mode'] == 'crop'
+assert c['wallpaper']['automation']['enabled'] is False
+assert c['theme']['builtin'] == 'Nord' and c['theme']['mode'] == 'dark'
+env = (p / 'hypr/personal/environment.lua').read_text()
+assert 'hl.env("XCURSOR_THEME", "Bibata-Modern-Classic")' in env
+assert 'hl.env("XCURSOR_SIZE", "24")' in env
+assert 'enable_hyprcursor = false' in env and 'sync_gsettings_theme = true' in env
+for toolkit in ('gtk-3.0', 'gtk-4.0'):
+    settings = (p / toolkit / 'settings.ini').read_text()
+    assert 'gtk-cursor-theme-name=Bibata-Modern-Classic' in settings
+    assert 'gtk-cursor-theme-size=24' in settings
 # Native quick-toggle prototype: clock anchor and clickable DND.
 assert c['bar']['default']['center'] == ['caffeine', 'nightlight', 'notifications', 'clock_gap', 'clock']
 assert 'notifications' not in c['bar']['default']['end']

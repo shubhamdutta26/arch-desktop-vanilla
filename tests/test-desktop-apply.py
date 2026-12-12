@@ -103,6 +103,14 @@ class ApplyTests(unittest.TestCase):
             self.assertIn(b'general="Maple Mono NF,10"', changes[name][0])
             self.assertIn(b'fixed="Maple Mono NF,10"', changes[name][0])
         self.assertIn(b'gtk-font-name=Maple Mono NF 10', changes[gtk4][0])
+        for name in (gtk, gtk4):
+            self.assertIn(b'gtk-cursor-theme-name=Bibata-Modern-Classic', changes[name][0])
+            self.assertIn(b'gtk-cursor-theme-size=24', changes[name][0])
+        env = changes[app.HYPR + 'personal/environment.lua'][0]
+        self.assertIn(b'hl.env("XCURSOR_THEME", "Bibata-Modern-Classic")', env)
+        self.assertIn(b'enable_hyprcursor = false', env)
+        self.assertIn(b'sync_gsettings_theme = true', env)
+        self.assertIn(b'--systemd QT_QPA_PLATFORMTHEME XCURSOR_THEME XCURSOR_SIZE', env)
         app.transact(self.home, self.root, changes)
         self.assertEqual(self.read(generated)[0], b'generated palette\n')
         self.assertIsNone(self.read('.config/qt5ct/colors/noctalia.conf'))
@@ -129,6 +137,61 @@ class ApplyTests(unittest.TestCase):
         self.put(app.NOCT + 'arch-desktop.toml', app.LEGACY_INTEGRATION + b'# personal change\n')
         with self.assertRaises(ValueError):
             app.build(self.home)
+
+    def test_wallpaper_directory_and_preservation(self):
+        self.put(app.OVERRIDE, b'[wallpaper]\ndirectory = "/local/private"\n[wallpaper.default]\npath = "/local/selected.jpg"\n')
+        changes = app.build(self.home)
+        merged = tomllib.loads(changes[app.NOCT + 'config.toml'][0].decode())
+        self.assertEqual(merged['wallpaper']['directory'], '~/Pictures/Wallpapers')
+        self.assertEqual(merged['wallpaper']['default']['path'], '~/Pictures/Wallpapers/default.png')
+        self.assertEqual(tomllib.loads(changes[app.OVERRIDE][0].decode()),
+                         {'wallpaper': {'default': {'path': '/local/selected.jpg'}}})
+        path = app.wallpaper_path(self.home)
+        self.assertFalse(path.exists())
+        app.ensure_wallpapers(self.home)
+        image = path / 'existing.png'
+        image.write_bytes(b'existing wallpaper')
+        app.ensure_wallpapers(self.home)
+        self.assertEqual(image.read_bytes(), b'existing wallpaper')
+        self.assertEqual(path.stat().st_mode & 0o777, 0o700)
+
+    def test_wallpaper_asset_installation(self):
+        source = self.home / 'fixture-assets'
+        source.mkdir()
+        (source / 'default.png').write_bytes(b'default fixture')
+        (source / 'nord').mkdir()
+        (source / 'nord/sky.jpg').write_bytes(b'wallpaper fixture')
+        (source / 'README.md').write_text('ignored')
+        files = app.plan_wallpapers(self.home, source)
+        self.assertEqual(len(files), 2)
+        self.assertFalse(app.wallpaper_path(self.home).exists())
+        app.install_wallpapers(self.home, files)
+        dest = app.wallpaper_path(self.home)
+        self.assertEqual((dest / 'nord/sky.jpg').read_bytes(), b'wallpaper fixture')
+        self.assertFalse((dest / 'README.md').exists())
+        (dest / 'default.png').write_bytes(b'local choice')
+        self.assertEqual(app.plan_wallpapers(self.home, source), [])
+        self.assertEqual((dest / 'default.png').read_bytes(), b'local choice')
+        (source / 'bad.png').symlink_to(source / 'default.png')
+        with self.assertRaises(ValueError):
+            app.plan_wallpapers(self.home, source)
+        (source / 'bad.png').unlink()
+        (dest / 'nord/sky.jpg').unlink()
+        (dest / 'nord/sky.jpg').symlink_to(source / 'default.png')
+        with self.assertRaises(ValueError):
+            app.plan_wallpapers(self.home, source)
+
+    def test_wallpaper_config_default_preserved(self):
+        self.put(app.NOCT + 'config.toml', b'[wallpaper.default]\npath = "/local/custom.png"\n')
+        merged = tomllib.loads(app.build(self.home)[app.NOCT + 'config.toml'][0].decode())
+        self.assertEqual(merged['wallpaper']['default']['path'], '/local/custom.png')
+
+    def test_wallpaper_symlink_rejected(self):
+        path = self.home / 'Pictures/Wallpapers'
+        path.parent.mkdir()
+        path.symlink_to(self.home, target_is_directory=True)
+        with self.assertRaises(ValueError):
+            app.ensure_wallpapers(self.home)
 
     def test_screenshot_defaults_and_directory(self):
         changes = app.build(self.home)

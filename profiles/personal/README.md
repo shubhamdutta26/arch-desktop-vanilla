@@ -373,3 +373,60 @@ reported on 2026-12-11, including theme retention, palette switching,
 typography, window appearance, keybindings and animations. External-monitor
 arrangement was not tested. End-to-end fresh-install and external-monitor
 validation remain Phase 3.10 acceptance gates; neither is claimed as passed.
+
+### Wallpaper directory (Phase 3.4a)
+
+Noctalia remains the sole wallpaper manager. Personal deployment copies images
+from the repository's root `wallpapers/` into `~/Pictures/Wallpapers`, retaining
+subdirectories. Existing files are never overwritten or removed; unsafe paths
+are rejected. The collection must include `default.png`. On first login the
+profile selects that image and Nord Dark, with crop fill, an 800 ms fade and
+rotation disabled. Existing wallpaper choices in configuration or GUI state
+are retained. The user may change the wallpaper via Super+Ctrl+W.
+
+On an existing desktop, run as the normal user from the repository:
+
+```bash
+python3 scripts/install_personal_wallpapers.py
+noctalia msg wallpaper-set "$HOME/Pictures/Wallpapers/default.png"
+```
+
+The image copy is independent of configuration rollback: copied wallpaper assets
+remain in Pictures after rollback. The vanilla profile is unchanged. Review
+wallpaper redistribution rights before sharing the repository.
+
+### Bibata cursor installation (Phase 3.4d)
+
+The personal installer downloads the upstream Bibata Modern Classic v2.0.7
+XCursor archive, verifies its pinned SHA-256, and installs it under
+`~/.local/share/icons/Bibata-Modern-Classic`. Vanilla is unchanged. The
+archive is not committed. Existing identical themes are retained; differing
+files or unsafe paths require manual review. The archive metadata still
+labels the theme v2.0.6; the pin identifies the v2.0.7 release asset.
+
+On an existing desktop, install from the reviewed local archive as your
+normal user:
+
+```bash
+python3 scripts/install-personal-cursor.py ~/Downloads/Bibata-Modern-Classic.tar.xz
+```
+
+### Cursor selection (Phase 3.4e)
+
+The personal Hyprland environment selects Bibata Modern Classic at 24 px via
+`XCURSOR_THEME` and `XCURSOR_SIZE`, disables native hyprcursor in favor of
+XCursor, and exports the cursor environment to D-Bus/systemd activation.
+Hyprland's GSettings synchronization remains enabled. GTK 3/4 cursor keys
+are merged with existing toolkit settings using the profile backup mechanism.
+Qt, Noctalia and other session applications inherit the XCursor environment;
+application-specific behavior must be verified after a fresh graphical login.
+This does not configure the separate login greeter or change vanilla defaults.
+
+After installing the cursor archive, log out and apply the personal profile
+from a local TTY with `bash scripts/apply-desktop.sh --apply`, then log in.
+Check the cursor over the wallpaper, shell, terminal, browser and GTK/Qt apps.
+If GTK preferences remain stale, set `org.gnome.desktop.interface` keys
+`cursor-theme` to `Bibata-Modern-Classic` and `cursor-size` to `24` with
+`gsettings`. These manual GSettings changes are outside file rollback.
+Do not use `hyprctl setcursor` as the sole activation method for this XCursor
+archive. Native graphical and reboot validation are pending.

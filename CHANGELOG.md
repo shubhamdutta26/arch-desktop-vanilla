@@ -2,6 +2,12 @@
 
 ## 0.7.0-dev
 
+- Personal profile: select Bibata Modern Classic XCursor at 24 px in Hyprland and GTK 3/4, export the session cursor environment, and retain native GSettings synchronization. Native graphical validation pending.
+
+- Personal profile: Nord Dark and initial default.png wallpaper, non-overwriting wallpaper collection deployment, crop fill and 800 ms fade. Preserve existing wallpaper selections; native visual validation pending.
+
+- Install personal-only Bibata Modern Classic from the SHA-256 pinned v2.0.7 upstream XCursor archive; reject unsafe members and preserve existing themes. Cursor selection and graphical validation are separate.
+
 - Capture Gruvbox automatic mode and personal Hyprland appearance (10 outer gap, 5 inner gap, 2-pixel border, square corners). Existing-desktop reboot persistence: 9/9 performed checks passed; external monitors and fresh-install validation deferred to Phase 3.10.
 
 - Personal profile: enable Noctalia Kitty palette synchronization, retain the generated palette include during profile reapplication, and avoid referencing a missing palette on first login. Preserve managed terminal typography and vanilla defaults. Existing-desktop theme persistence reported working.

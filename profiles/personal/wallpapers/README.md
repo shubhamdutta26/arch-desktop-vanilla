@@ -1,1 +1,1 @@
-No personal wallpapers were present in the audited desktop. Add only portable, non-sensitive assets here when needed.
+The personal wallpaper collection is stored in the repository-root `wallpapers/` directory. Its `default.png` is the initial wallpaper. Keep images portable and review their redistribution rights.

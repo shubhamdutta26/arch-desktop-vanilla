@@ -5,6 +5,8 @@ from pathlib import Path
 from desktop_prompt import safe_path
 
 SCREENSHOT_DIR = 'Pictures/Screenshots'
+WALLPAPER_DIR = 'Pictures/Wallpapers'
+WALLPAPER_SETTING = '~/' + WALLPAPER_DIR
 SCREENSHOT_SETTING = '~/' + SCREENSHOT_DIR
 
 # New defaults are added only where a previously captured profile has no value.
@@ -36,6 +38,10 @@ def with_defaults(data):
         for key, value in values.items():
             target.setdefault(key, value)
     data['shell']['screenshot']['directory'] = SCREENSHOT_SETTING
+    wallpaper = data.setdefault('wallpaper', {})
+    if not isinstance(wallpaper, dict):
+        raise ValueError('Expected a TOML table: wallpaper')
+    wallpaper['directory'] = WALLPAPER_SETTING
     return data
 
 
@@ -51,6 +57,21 @@ def ensure_screenshots(home):
     if not path.exists():
         path.mkdir(mode=0o700, parents=True, exist_ok=True)
         print(f'Created screenshot directory: {path}')
+    return path
+
+
+def wallpaper_path(home):
+    path = safe_path(home, WALLPAPER_DIR)
+    if path.exists() and not path.is_dir():
+        raise ValueError(f'Expected wallpaper directory: {path}')
+    return path
+
+
+def ensure_wallpapers(home):
+    path = wallpaper_path(home)
+    if not path.exists():
+        path.mkdir(mode=0o700, parents=True, exist_ok=True)
+        print(f'Created wallpaper directory: {path}')
     return path
 
 

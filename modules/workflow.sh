@@ -44,6 +44,7 @@ workflow_user_setup() {
     bash "$ROOT/scripts/setup-git.sh" --apply
     if [[ $profile == personal ]]; then
         python3 "$ROOT/scripts/install-personal-fonts.py"
+        python3 "$ROOT/scripts/install-personal-cursor.py"
         printf '%s\n' 'Applying personal desktop profile before first login.'
         bash "$ROOT/scripts/apply-desktop.sh" --apply
     fi

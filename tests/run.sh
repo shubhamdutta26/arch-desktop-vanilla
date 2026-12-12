@@ -341,9 +341,11 @@ cmp -s "$TMP/vanilla-user-setup" "$TMP/expected-user-setup"
     LOG_FILE=''
     workflow_user_setup personal
 ) > "$TMP/personal-user-setup"
-printf '%s\n' 'python:install-personal-fonts.py' 'Applying personal desktop profile before first login.' 'bash:apply-desktop.sh:--apply' >> "$TMP/expected-user-setup"
+printf '%s\n' 'python:install-personal-fonts.py' 'python:install-personal-cursor.py' 'Applying personal desktop profile before first login.' 'bash:apply-desktop.sh:--apply' >> "$TMP/expected-user-setup"
 cmp -s "$TMP/personal-user-setup" "$TMP/expected-user-setup"
 pass 'combined user setup selects personal profile only when requested'
+python3 tests/test-personal-cursor.py
+pass 'pinned cursor archive extraction and existing theme guards'
 # Exercise the same pipefail/errexit conditions as the full installer. Never run actual scripts.
 # shellcheck disable=SC2016
 expect_failure bash -c 'set -Eeuo pipefail; ROOT=$PWD; source modules/common.sh; source modules/workflow.sh; python3() { return 0; }; bash() { if [[ $1 == */apply-desktop.sh ]]; then return 19; fi; }; workflow_user_setup personal | cat; echo SHOULD_NOT_REACH'
