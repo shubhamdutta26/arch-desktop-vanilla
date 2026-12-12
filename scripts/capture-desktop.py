@@ -71,8 +71,11 @@ def scalar(value):
         return str(value).lower()
     if type(value) is int or (type(value) is float and math.isfinite(value)):
         return repr(value)
-    if type(value) is list and all(type(x) in (str, bool, int, float) for x in value):
+    if type(value) is list and all(type(x) in (str, bool, int, float, dict) for x in value):
         return '[' + ', '.join(scalar(x) for x in value) + ']'
+    if type(value) is dict and all(type(x) is str for x in value.values()):
+        # Trusted tracked wallpaper presets; not imported from the live export.
+        return '{ ' + ', '.join(scalar(k) + ' = ' + scalar(v) for k, v in value.items()) + ' }'
     raise ValueError('Unsupported value in portable TOML; review the source settings.')
 
 

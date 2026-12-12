@@ -3,9 +3,7 @@
 polkit_agent = true
 setup_wizard_enabled = false
 
-# Keep privileged login-screen changes explicit.
-[shell.greeter_sync]
-auto_sync = false
+# Greeter auto-sync defaults to off upstream; personal profile opts in.
 
 # Vanilla defaults; the personal profile may select additional templates.
 [theme.templates]

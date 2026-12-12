@@ -29,6 +29,11 @@ NOCT = '.config/noctalia/'
 # Exact previous installer-managed bytes, not arbitrary user configuration.
 LEGACY_INTEGRATION = (b'# Only integration settings; leave appearance and other defaults upstream.\n'
                       b'[shell]\npolkit_agent = true\nsetup_wizard_enabled = false\n')
+PRE_SYNC_INTEGRATION = (LEGACY_INTEGRATION +
+                        b'\n# Keep privileged login-screen changes explicit.\n'
+                        b'[shell.greeter_sync]\nauto_sync = false\n\n'
+                        b'# Vanilla defaults; the personal profile may select additional templates.\n'
+                        b'[theme.templates]\nenable_community_templates = true\ncommunity_ids = ["strata"]\n')
 KITTY = '.config/kitty/kitty.conf'
 KITTY_THEME = '.config/kitty/themes/noctalia.conf'
 KITTY_THEME_INCLUDE = b'include themes/noctalia.conf\n'
@@ -217,7 +222,7 @@ def build(home):
     old_data = toml_data(old_config)
     state_data = toml_data(old_state)
     old_integration = current(home, NOCT + 'arch-desktop.toml')
-    if old_integration and old_integration[0] not in (integration, LEGACY_INTEGRATION):
+    if old_integration and old_integration[0] not in (integration, LEGACY_INTEGRATION, PRE_SYNC_INTEGRATION):
         raise ValueError('Existing Noctalia installer integration differs; review manually.')
     if 'include' in old_data or 'include' in state_data:
         raise ValueError('Custom Noctalia includes require manual review.')
@@ -231,7 +236,10 @@ def build(home):
     # and integration values. GUI overrides for these keys must not win.
     # A declared initial wallpaper is a fallback, not a reset of a user's choice.
     initial_wallpaper = managed['wallpaper'].pop('default', {})
+    # Favorites are starter presets, not a reset of local favorites or removals.
+    initial_favorites = managed['wallpaper'].pop('favorite', [])
     merged = overlay(old_data, managed)
+    merged['wallpaper'].setdefault('favorite', initial_favorites)
     for key, value in initial_wallpaper.items():
         merged['wallpaper'].setdefault('default', {}).setdefault(key, value)
     changes[NOCT + 'config.toml'] = (old_config[0] if old_config and merged == toml_data(old_config) else dump(merged), 0o600)

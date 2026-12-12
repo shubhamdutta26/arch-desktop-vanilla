@@ -67,7 +67,7 @@
 "speed" = 1.2
 
 ["shell"."greeter_sync"]
-"auto_sync" = false
+"auto_sync" = true
 
 ["shell"."screenshot"]
 "save_to_file" = true
@@ -147,3 +147,45 @@
 
 ["wallpaper"."automation"]
 "enabled" = false
+
+[[wallpaper.favorite]]
+path = "~/Pictures/Wallpapers/default.png"
+theme_mode = "dark"
+palette_source = "builtin"
+builtin_palette = "Nord"
+
+[[wallpaper.favorite]]
+path = "~/Pictures/Wallpapers/nord/astronaut.png"
+theme_mode = "dark"
+palette_source = "builtin"
+builtin_palette = "Nord"
+
+[[wallpaper.favorite]]
+path = "~/Pictures/Wallpapers/nord/ign_lighthouse.png"
+theme_mode = "dark"
+palette_source = "builtin"
+builtin_palette = "Nord"
+
+[[wallpaper.favorite]]
+path = "~/Pictures/Wallpapers/gruvbox/gruv_arch.png"
+theme_mode = "dark"
+palette_source = "builtin"
+builtin_palette = "Gruvbox"
+
+[[wallpaper.favorite]]
+path = "~/Pictures/Wallpapers/gruvbox/orbit.png"
+theme_mode = "dark"
+palette_source = "builtin"
+builtin_palette = "Gruvbox"
+
+[[wallpaper.favorite]]
+path = "~/Pictures/Wallpapers/catpuccin/catpuccin_landscape.png"
+theme_mode = "dark"
+palette_source = "builtin"
+builtin_palette = "Catppuccin"
+
+[[wallpaper.favorite]]
+path = "~/Pictures/Wallpapers/catpuccin/mocha_steampunk.jpg"
+theme_mode = "dark"
+palette_source = "builtin"
+builtin_palette = "Catppuccin"

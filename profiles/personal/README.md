@@ -430,3 +430,48 @@ If GTK preferences remain stale, set `org.gnome.desktop.interface` keys
 `gsettings`. These manual GSettings changes are outside file rollback.
 Do not use `hyprctl setcursor` as the sole activation method for this XCursor
 archive. Native graphical and reboot validation are pending.
+
+### Login screen (Phase 3.8)
+
+The full personal installer provisions Noctalia Greeter before the first boot.
+The separate greeter account needs system-wide fonts, cursors and a readable
+wallpaper. The installer reuses the existing pinned archive validators and
+installs root-owned assets under `/usr/local/share`. It refuses symlinked
+paths and differing existing asset directories or nonempty greeter configs.
+No login service is started; the existing greetd/PAM setup is unchanged.
+The vanilla workflow does not run this provisioner.
+
+`greeter/greeter.toml` contains initial Nord Dark colors, Maple Mono NF,
+Bibata 24 px, square corners, 64/18 px clock/date and the repository default
+wallpaper. The Nord role mapping is a portable default, not an export of the
+current desktop palette. To capture the exact colors after selecting Nord Dark
+and running native Greeter Sync, use:
+
+```bash
+sudo cat /var/lib/noctalia-greeter/sync.toml | python3 scripts/capture-personal-greeter-palette.py
+```
+
+The helper imports only the 16 color roles, validates hex values, and updates
+the tracked TOML. It does not copy live state or change the login screen.
+The tracked greeter TOML is a seed template: the installer separates its initial
+palette, dark mode and wallpaper into mutable `sync.toml` and puts only static
+font, cursor, clock and layout settings in `greeter.toml`. Existing Sync
+appearance is never replaced. Native auto-sync is enabled in the personal
+profile; the full personal installer uses the packaged `passwordless-sync enable`
+command for the installing login user only. No general sudo permission or login
+bypass is granted. Vanilla retains Noctalia's default disabled auto-sync.
+To revoke the grant: `sudo noctalia-greeter passwordless-sync disable "$USER"`.
+Disable Auto-Sync in Noctalia settings if you do not want prompted synchronization.
+No username, monitor connector, display scale or mutable `sync.toml` is tracked.
+
+Seven portable wallpaper favorites are provided: Nord, Gruvbox and Catppuccin
+Dark presets matching the repository folders. Select favorites from the wallpaper
+picker to restore wallpaper and palette together; choosing a palette alone does
+not change the wallpaper. Existing local favorites and GUI overrides are retained
+on profile reapplication. Capture preserves the tracked favorites, not local paths.
+The existing user-level font/cursor setup is unchanged (archives are retrieved
+again for the user installation). Do not run the full installer on a working
+system. The already-customized greeter is left untouched by this phase.
+Validate on a clean Arch VM before release; test login, logout, cursor and
+font appearance, wallpaper, and monitor handling. If login fails, use a TTY
+and inspect `journalctl -b -u greetd`.

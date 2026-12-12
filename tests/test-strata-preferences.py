@@ -53,7 +53,8 @@ class PreferencesTests(unittest.TestCase):
     def test_profile_defaults(self):
         for relative in ('config/noctalia/arch-desktop.toml', 'profiles/personal/noctalia/config.toml'):
             data = tomllib.loads((ROOT / relative).read_text())
-            self.assertFalse(data['shell']['greeter_sync']['auto_sync'])
+            self.assertEqual(data['shell'].get('greeter_sync', {}).get('auto_sync', False),
+                             relative.startswith('profiles/'))
             self.assertTrue(data['shell']['polkit_agent'])
             self.assertTrue(data['theme']['templates']['enable_community_templates'])
             self.assertIn('strata', data['theme']['templates']['community_ids'])

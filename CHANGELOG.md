@@ -2,6 +2,10 @@
 
 ## 0.7.0-dev
 
+- Personal profile: seed first-login Nord appearance in mutable Sync state, enable native automatic greeter synchronization with the official per-user constrained authorization, and ship seven portable wallpaper/theme favorites. Live dynamic synchronization and favorite selection accepted; clean VM validation pending.
+
+- Personal profile: provision the Noctalia login greeter before first boot with pinned Maple Mono NF and Bibata assets, Nord Dark colors and the default wallpaper. Preserve authentication and mutable Sync state; refuse differing existing configurations. Native fresh-install testing pending.
+
 - Personal profile: select Bibata Modern Classic XCursor at 24 px in Hyprland and GTK 3/4, export the session cursor environment, and retain native GSettings synchronization. Native graphical validation pending.
 
 - Personal profile: Nord Dark and initial default.png wallpaper, non-overwriting wallpaper collection deployment, crop fill and 800 ms fade. Preserve existing wallpaper selections; native visual validation pending.

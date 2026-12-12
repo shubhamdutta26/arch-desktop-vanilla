@@ -1,0 +1,47 @@
+# Personal login seed. Installer splits static settings from mutable appearance.
+[appearance]
+scheme = "Synced"
+theme_mode = "dark"
+font_family = "Maple Mono NF"
+corner_radius_scale = 0.0
+hide_logo = true
+power_buttons_position = "bottom-right"
+
+# Initial Nord Dark colors; deployed to sync.toml, not greeter.toml.
+[appearance.palette]
+primary = "#8fbcbb"
+on_primary = "#2e3440"
+secondary = "#88c0d0"
+on_secondary = "#2e3440"
+tertiary = "#5e81ac"
+on_tertiary = "#2e3440"
+error = "#bf616a"
+on_error = "#2e3440"
+surface = "#2e3440"
+on_surface = "#eceff4"
+surface_variant = "#3b4252"
+on_surface_variant = "#d8dee9"
+outline = "#505a70"
+shadow = "#2e3440"
+hover = "#5e81ac"
+on_hover = "#2e3440"
+
+[appearance.wallpaper]
+path = "/usr/local/share/arch-desktop/greeter/default.png"
+fill_mode = "crop"
+
+[cursor]
+theme = "Bibata-Modern-Classic"
+size = 24
+path = "/usr/local/share/icons"
+
+[clock]
+enabled = true
+position = "above-panel"
+time_format = "{:%H:%M}"
+date_format = "%A, %B %d"
+time_font_size = 64
+date_font_size = 18
+
+[output]
+use_synced_settings = false

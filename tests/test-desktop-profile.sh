@@ -25,6 +25,9 @@ assert c['wallpaper']['transition_duration'] == 800
 assert c['wallpaper']['fill_mode'] == 'crop'
 assert c['wallpaper']['automation']['enabled'] is False
 assert c['theme']['builtin'] == 'Nord' and c['theme']['mode'] == 'dark'
+assert c['shell']['greeter_sync']['auto_sync'] is True
+assert len(c['wallpaper']['favorite']) == 7
+assert c['wallpaper']['favorite'][0] == {'path': '~/Pictures/Wallpapers/default.png', 'theme_mode': 'dark', 'palette_source': 'builtin', 'builtin_palette': 'Nord'}
 env = (p / 'hypr/personal/environment.lua').read_text()
 assert 'hl.env("XCURSOR_THEME", "Bibata-Modern-Classic")' in env
 assert 'hl.env("XCURSOR_SIZE", "24")' in env

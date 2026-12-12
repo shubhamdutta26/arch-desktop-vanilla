@@ -74,6 +74,8 @@ directory = "/home/private/SECRET-DO-NOT-CAPTURE"
 pipe_command = "SECRET-DO-NOT-CAPTURE"
 [lockscreen_widgets.widget."login@eDP-1"]
 output = "eDP-1"
+[wallpaper]
+favorite = [{path = "/home/private/SECRET-DO-NOT-CAPTURE"}]
 [calendar]
 password = "SECRET-DO-NOT-CAPTURE"
 TOML
@@ -110,6 +112,9 @@ assert p['shell']['screenshot']['annotate']
 assert p['shell']['screenshot']['directory'] == '~/Pictures/Screenshots'
 assert 'pipe_command' not in p['shell']['screenshot']
 assert p['lockscreen']['enabled'] and p['shell']['polkit_agent']
+assert len(p['wallpaper']['favorite']) == 7
+assert p['wallpaper']['favorite'][0]['path'] == '~/Pictures/Wallpapers/default.png'
+assert p['shell']['greeter_sync']['auto_sync'] is True
 assert 'calendar' not in p
 assert 'widget' not in p['lockscreen_widgets']
 PY

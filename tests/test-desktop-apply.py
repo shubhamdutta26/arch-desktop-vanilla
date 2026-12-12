@@ -130,13 +130,27 @@ class ApplyTests(unittest.TestCase):
         self.put(app.NOCT + 'arch-desktop.toml', app.LEGACY_INTEGRATION)
         changes = app.build(self.home)
         merged = tomllib.loads(changes[app.NOCT + 'config.toml'][0].decode())
-        self.assertFalse(merged['shell']['greeter_sync']['auto_sync'])
+        self.assertTrue(merged['shell']['greeter_sync']['auto_sync'])
         self.assertTrue(merged['shell']['polkit_agent'])
         self.assertEqual(merged['theme']['templates']['community_ids'], ['lazyvim', 'strata'])
         self.assertNotEqual(changes[app.NOCT + 'arch-desktop.toml'][0], app.LEGACY_INTEGRATION)
+        self.put(app.NOCT + 'arch-desktop.toml', app.PRE_SYNC_INTEGRATION)
+        self.assertEqual(app.build(self.home)[app.NOCT + 'arch-desktop.toml'],
+                         changes[app.NOCT + 'arch-desktop.toml'])
         self.put(app.NOCT + 'arch-desktop.toml', app.LEGACY_INTEGRATION + b'# personal change\n')
         with self.assertRaises(ValueError):
             app.build(self.home)
+
+    def test_wallpaper_favorites_preserved(self):
+        changes = app.build(self.home)
+        merged = tomllib.loads(changes[app.NOCT + 'config.toml'][0].decode())
+        self.assertEqual(len(merged['wallpaper']['favorite']), 7)
+        self.put(app.OVERRIDE, b'[wallpaper]\nfavorite = []\n')
+        changes = app.build(self.home)
+        self.assertNotIn(app.OVERRIDE, changes)
+        self.put(app.NOCT + 'config.toml', b'[wallpaper]\nfavorite = [{path = "local.png"}]\n')
+        merged = tomllib.loads(app.build(self.home)[app.NOCT + 'config.toml'][0].decode())
+        self.assertEqual(merged['wallpaper']['favorite'], [{'path': 'local.png'}])
 
     def test_wallpaper_directory_and_preservation(self):
         self.put(app.OVERRIDE, b'[wallpaper]\ndirectory = "/local/private"\n[wallpaper.default]\npath = "/local/selected.jpg"\n')

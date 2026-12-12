@@ -27,6 +27,9 @@ workflow_steps() {
     desktop_install
     if [[ ${1:-vanilla} == personal ]]; then
         sudo -n pacman -Syu --needed --noconfirm noto-fonts noto-fonts-emoji noto-fonts-cjk qt5ct qt6ct adw-gtk-theme gtk4 gsettings-desktop-schemas
+        sudo -n /usr/bin/python3 -B "$ROOT/scripts/install-personal-greeter.py"
+        # Official constrained appearance-sync authorization for this login user only.
+        sudo -n /usr/bin/noctalia-greeter passwordless-sync enable "$(id -un)"
     fi
     apps_install defer-lazyvim
     integration_install

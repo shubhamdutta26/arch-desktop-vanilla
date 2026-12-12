@@ -40,6 +40,8 @@ pass 'plan is non-mutating and honors exclusions'
 grep -Fxq 'Desktop profile: vanilla' "$TMP/plan.out"
 bash install.sh --plan --profile personal > "$TMP/personal-plan.out"
 grep -Fxq 'Desktop profile: personal' "$TMP/personal-plan.out"
+grep -Fq 'Personal greeter:' "$TMP/personal-plan.out"
+if grep -Fq 'Personal greeter:' "$TMP/plan.out"; then fail 'vanilla plan includes personal greeter'; fi
 grep -Fxq 'Personal GTK theming: adw-gtk-theme, gtk4, gsettings-desktop-schemas.' "$TMP/personal-plan.out"
 if grep -Fq 'Personal GTK theming:' "$TMP/plan.out"; then fail 'vanilla plan includes personal GTK theme'; fi
 grep -Fq 'Restore and validate the tracked desktop profile' "$TMP/personal-plan.out"
@@ -324,7 +326,7 @@ pass 'combined workflow order and deferred plugin bootstrap'
     sudo() { printf '%s\n' "$*"; }
     workflow_steps personal
 ) > "$TMP/personal-stages"
-printf 'desktop\n-n pacman -Syu --needed --noconfirm noto-fonts noto-fonts-emoji noto-fonts-cjk qt5ct qt6ct adw-gtk-theme gtk4 gsettings-desktop-schemas\napps:defer-lazyvim\nintegration\nsecurity\n' > "$TMP/expected-personal-stages"
+printf 'desktop\n-n pacman -Syu --needed --noconfirm noto-fonts noto-fonts-emoji noto-fonts-cjk qt5ct qt6ct adw-gtk-theme gtk4 gsettings-desktop-schemas\n-n /usr/bin/python3 -B %s/scripts/install-personal-greeter.py\n-n /usr/bin/noctalia-greeter passwordless-sync enable %s\napps:defer-lazyvim\nintegration\nsecurity\n' "$ROOT" "$(id -un)" > "$TMP/expected-personal-stages"
 cmp -s "$TMP/personal-stages" "$TMP/expected-personal-stages"
 pass 'official fallback fonts and Qt configuration tools are personal-only'
 (
@@ -346,6 +348,8 @@ cmp -s "$TMP/personal-user-setup" "$TMP/expected-user-setup"
 pass 'combined user setup selects personal profile only when requested'
 python3 tests/test-personal-cursor.py
 pass 'pinned cursor archive extraction and existing theme guards'
+python3 tests/test-personal-greeter.py
+pass 'personal greeter assets and declarative configuration guards'
 # Exercise the same pipefail/errexit conditions as the full installer. Never run actual scripts.
 # shellcheck disable=SC2016
 expect_failure bash -c 'set -Eeuo pipefail; ROOT=$PWD; source modules/common.sh; source modules/workflow.sh; python3() { return 0; }; bash() { if [[ $1 == */apply-desktop.sh ]]; then return 19; fi; }; workflow_user_setup personal | cat; echo SHOULD_NOT_REACH'
